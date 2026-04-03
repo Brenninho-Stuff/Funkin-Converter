@@ -301,6 +301,7 @@
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('chart', this)">📦 Chart</button>
     <button class="tab-btn" onclick="switchTab('char', this)">🎭 Character</button>
+    <button class="tab-btn" onclick="switchTab('stage', this)">🏙️ Stage</button>
   </div>
 
   <!-- ═══════════════ CHART PANEL ═══════════════ -->
@@ -410,6 +411,60 @@
 
   </div><!-- /tab-char -->
 
+  <!-- ═══════════════ STAGE PANEL ═══════════════ -->
+  <div class="tab-panel" id="tab-stage">
+
+    <div class="card accent-m">
+      <div class="card-title"><span class="icon">📂</span> Load Stage JSON <span style="font-size:.75rem;color:var(--muted);font-family:'Share Tech Mono',monospace;">(required)</span></div>
+      <div class="drop-zone" id="stageJsonDrop">
+        <input type="file" id="stageJsonInput" accept=".json">
+        <div class="drop-icon">🗺️</div>
+        <div>Drop your Psych Engine stage.json here</div>
+        <div class="drop-label">or click to browse · .json</div>
+        <div class="drop-loaded" id="stageJsonLoaded"></div>
+      </div>
+    </div>
+
+    <div class="card accent-b">
+      <div class="card-title"><span class="icon">📜</span> Load Stage Lua <span style="font-size:.75rem;color:var(--muted);font-family:'Share Tech Mono',monospace;">(optional — generates props)</span></div>
+      <div class="drop-zone" id="stageLuaDrop">
+        <input type="file" id="stageLuaInput" accept=".lua,.txt">
+        <div class="drop-icon">💡</div>
+        <div>Drop your stage .lua script here</div>
+        <div class="drop-label">or click to browse · .lua / .txt</div>
+        <div class="drop-loaded" id="stageLuaLoaded"></div>
+      </div>
+
+      <div class="warn-box visible" id="luaHint" style="background:rgba(0,240,255,.05);border-color:rgba(0,240,255,.2);color:#00f0ffaa;margin-top:12px;">
+        ℹ️ The Lua parser extracts <code>makeLuaSprite</code>, <code>makeAnimatedLuaSprite</code>, <code>addAnimationByPrefix</code>, <code>setScrollFactor</code>, <code>scaleObject</code> and <code>addLuaSprite</code> calls from <code>onCreate()</code>. Complex runtime logic is skipped.
+      </div>
+    </div>
+
+    <div class="card accent-g">
+      <div class="card-title"><span class="icon">⚙️</span> Options</div>
+      <div class="controls-row">
+        <label class="field-label">Stage Name</label>
+        <input type="text" id="stageNameInput" placeholder="My Stage" style="width:220px;">
+        <label class="field-label" style="margin-left:8px;">Note Style</label>
+        <input type="text" id="stageNoteStyleInput" placeholder="funkin" style="width:120px;">
+      </div>
+      <div class="controls-row">
+        <button class="btn btn-primary" onclick="convertStage()">▶ CONVERT STAGE</button>
+      </div>
+      <div class="warn-box" id="stageWarn"></div>
+    </div>
+
+    <div class="card accent-m">
+      <div class="card-title"><span class="icon">📤</span> Output</div>
+      <div class="output-label">
+        <span>stage.json</span>
+        <button class="btn btn-dl" id="dlStage" onclick="download('stageOut','stage.json')" disabled>⬇ Download</button>
+      </div>
+      <textarea id="stageOut" readonly placeholder="// converted stage appears here..." style="height:300px;"></textarea>
+    </div>
+
+  </div><!-- /tab-stage -->
+
   <footer>
     Funkin-Converter · <a href="https://github.com/Brenninho-Stuff/Funkin-Converter" target="_blank">GitHub</a>
     &nbsp;·&nbsp; Apache-2.0
@@ -448,6 +503,8 @@
 // ═══════════════════════════════════════════════
 let chartData = null;
 let charData  = null;
+let stageJsonData = null;
+let stageLuaText  = null;
 let selectedDiff   = 'normal';
 let selectedRender = 'sparrow';
 
@@ -533,8 +590,198 @@ function setupDrop(zoneId, inputId, loadedId, callback) {
 }
 
 setupDrop('chartDrop','chartInput','chartLoaded', d => { chartData = d; });
-setupDrop('charDrop', 'charInput', 'charLoaded',  d => { charData  = d; });
+setupDrop('stageJsonDrop', 'stageJsonInput', 'stageJsonLoaded', d => { stageJsonData = d; });
 
+// Lua drop zone (text file, not JSON)
+(function () {
+  const zone  = document.getElementById('stageLuaDrop');
+  const input = document.getElementById('stageLuaInput');
+  const lbl   = document.getElementById('stageLuaLoaded');
+  function loadLua(file) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => { stageLuaText = r.result; lbl.textContent = '✓ ' + file.name + ' loaded'; zone.style.borderColor = 'var(--neon-g)'; };
+    r.readAsText(file);
+  }
+  input.addEventListener('change', e => loadLua(e.target.files[0]));
+  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', ()  => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop',      e  => { e.preventDefault(); zone.classList.remove('drag-over'); loadLua(e.dataTransfer.files[0]); });
+})();
+
+// ═══════════════════════════════════════════════
+//  LUA PARSER
+//  Extracts sprite/animation calls from onCreate()
+// ═══════════════════════════════════════════════
+function parseLuaStage(lua) {
+  // Isolate the onCreate body so we only process setup code
+  const onCreateMatch = lua.match(/function\s+onCreate\s*\(\s*\)([\s\S]*?)(?=\nfunction\s|\nlocal\s+function\s|$)/);
+  const body = onCreateMatch ? onCreateMatch[1] : lua;
+
+  // Helper: parse a Lua argument list string into JS values
+  function parseArgs(raw) {
+    const args = [];
+    let buf = '', depth = 0, inStr = false, strChar = '';
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (inStr) {
+        if (ch === strChar) inStr = false;
+        else buf += ch;
+      } else if (ch === "'" || ch === '"') {
+        inStr = true; strChar = ch;
+      } else if (ch === '(' || ch === '{') {
+        depth++; buf += ch;
+      } else if (ch === ')' || ch === '}') {
+        depth--; buf += ch;
+      } else if (ch === ',' && depth === 0) {
+        args.push(buf.trim()); buf = '';
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf.trim()) args.push(buf.trim());
+    return args.map(a => {
+      if (a === 'true')  return true;
+      if (a === 'false' || a === 'omg') return false;  // omg = false in example
+      const n = Number(a);
+      return isNaN(n) ? a : n;
+    });
+  }
+
+  // Extract all calls matching funcName(...)
+  function extractCalls(src, funcName) {
+    const results = [];
+    const re = new RegExp(funcName + '\\s*\\(([^)]+)\\)', 'g');
+    let m;
+    while ((m = re.exec(src)) !== null) results.push(parseArgs(m[1]));
+    return results;
+  }
+
+  // ── Collect sprites ──
+  const sprites     = {}; // name → sprite object
+  const spawnOrder  = []; // insertion order for zIndex
+
+  for (const [name, path, x, y] of extractCalls(body, 'makeLuaSprite')) {
+    sprites[name] = { name, assetPath: path, position: [x ?? 0, y ?? 0], animated: false, animations: [], scroll: [1, 1], scale: [1, 1], flipX: false, zIndex: null };
+  }
+  for (const [name, path, x, y] of extractCalls(body, 'makeAnimatedLuaSprite')) {
+    sprites[name] = { name, assetPath: path, position: [x ?? 0, y ?? 0], animated: true, animations: [], scroll: [1, 1], scale: [1, 1], flipX: false, zIndex: null };
+  }
+
+  // Animations
+  for (const [name, animName, prefix, fps, loop] of extractCalls(body, 'addAnimationByPrefix')) {
+    if (sprites[name]) sprites[name].animations.push({ name: animName, prefix, fps: fps ?? 24, looped: loop ?? false });
+  }
+
+  // Scroll
+  for (const [name, sx, sy] of extractCalls(body, 'setScrollFactor')) {
+    if (sprites[name]) sprites[name].scroll = [sx ?? 1, sy ?? 1];
+  }
+
+  // Scale
+  for (const [name, sx, sy] of extractCalls(body, 'scaleObject')) {
+    if (sprites[name]) sprites[name].scale = [sx ?? 1, sy ?? 1];
+  }
+
+  // Spawn order from addLuaSprite — gives us zIndex layering
+  let zCounter = 10;
+  for (const [name, front] of extractCalls(body, 'addLuaSprite')) {
+    if (sprites[name]) {
+      sprites[name].zIndex = front ? zCounter + 500 : zCounter;
+      spawnOrder.push(name);
+      zCounter += 10;
+    }
+  }
+
+  // flipX via setProperty('name.flipX', val)
+  const flipRe = /setProperty\s*\(\s*['"](\w+)\.flipX['"]\s*,\s*(true|false)\s*\)/g;
+  let fm;
+  while ((fm = flipRe.exec(body)) !== null) {
+    if (sprites[fm[1]]) sprites[fm[1]].flipX = fm[2] === 'true';
+  }
+
+  // Build props array in spawn order; assign fallback zIndex for any missed sprites
+  let fallback = 5;
+  const props = spawnOrder
+    .filter(n => sprites[n])
+    .map(n => {
+      const s = sprites[n];
+      return {
+        name:      s.name,
+        assetPath: s.assetPath,
+        animType:  s.animated && s.animations.length ? 'sparrow' : 'sparrow',
+        position:  s.position,
+        scale:     s.scale,
+        scroll:    s.scroll,
+        zIndex:    s.zIndex ?? (fallback += 5),
+        flipX:     s.flipX || undefined,
+        isPixel:   false,
+        danceEvery: 0,
+        animations: s.animations
+      };
+    })
+    .map(p => { if (!p.flipX) delete p.flipX; return p; });
+
+  return props;
+}
+
+// ═══════════════════════════════════════════════
+//  STAGE CONVERTER
+// ═══════════════════════════════════════════════
+function convertStage() {
+  if (!stageJsonData) { toast('Load a stage JSON first!', false); return; }
+
+  const j = stageJsonData;
+  const warnings = [];
+  const stageName      = document.getElementById('stageNameInput').value.trim()      || j.name      || 'My Stage';
+  const noteStyle      = document.getElementById('stageNoteStyleInput').value.trim() || 'funkin';
+
+  let props = [];
+  if (stageLuaText) {
+    props = parseLuaStage(stageLuaText);
+    if (props.length === 0) warnings.push('⚠️ No sprites found in Lua onCreate(). Check the script uses makeLuaSprite / makeAnimatedLuaSprite.');
+    else warnings.push(`✅ ${props.length} prop(s) extracted from Lua.`);
+  } else {
+    warnings.push('ℹ️ No Lua loaded — props array will be empty. Drop a .lua file to auto-generate props.');
+  }
+
+  const result = {
+    version:    '1.0.0',
+    name:       stageName,
+    directory:  j.directory ?? '',
+    cameraZoom: j.defaultZoom ?? 1.0,
+    props:      props,
+    characters: {
+      bf: {
+        zIndex:        300,
+        position:      j.boyfriend        ?? [770, 100],
+        cameraOffsets: j.camera_boyfriend ?? [0, 0]
+      },
+      dad: {
+        zIndex:        200,
+        position:      j.opponent         ?? [100, 100],
+        cameraOffsets: j.camera_opponent  ?? [0, 0]
+      },
+      gf: {
+        zIndex:        100,
+        position:      j.girlfriend        ?? [400, 130],
+        cameraOffsets: j.camera_girlfriend ?? [0, 0]
+      }
+    }
+  };
+
+  // Remove GF block if hide_girlfriend is set
+  if (j.hide_girlfriend) {
+    delete result.characters.gf;
+    warnings.push('⚠️ hide_girlfriend = true — gf character block removed.');
+  }
+
+  document.getElementById('stageOut').value = JSON.stringify(result, null, 2);
+  document.getElementById('dlStage').disabled = false;
+  showWarn('stageWarn', warnings.join('<br>'));
+  toast('Stage converted! (' + props.length + ' props)');
+}
+</script>
 // ═══════════════════════════════════════════════
 //  CHART CONVERTER  (Psych Engine → FunkinCrew)
 // ═══════════════════════════════════════════════
