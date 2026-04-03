@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Converter COMPLETO</title>
+
+<style>
+body {
+    background:#0f0f0f;
+    color:#fff;
+    font-family:Arial;
+    text-align:center;
+}
+
+#drop {
+    border:2px dashed #555;
+    padding:40px;
+    margin:20px;
+}
+
+textarea {
+    width:90%;
+    height:200px;
+    background:#111;
+    color:#0f0;
+    margin:10px;
+}
+
+select, button {
+    padding:10px;
+    margin:10px;
+}
+</style>
+</head>
+<body>
+
+<h1>🔥 Psych → VSlice (FULL ENGINE)</h1>
+
+<div id="drop">Arraste o chart aqui</div>
+
+<select id="diff">
+<option value="easy">Easy</option>
+<option value="normal" selected>Normal</option>
+<option value="hard">Hard</option>
+</select>
+
+<br>
+<button onclick="convert()">Converter</button>
+<button onclick="download()">Baixar</button>
+
+<textarea id="output"></textarea>
+
+<script>
+let chartData = null;
+
+const drop = document.getElementById("drop");
+
+drop.ondragover = e => e.preventDefault();
+
+drop.ondrop = e => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    const reader = new FileReader();
+
+    reader.onload = () => {
+        chartData = JSON.parse(reader.result);
+        alert("Chart carregado!");
+    };
+
+    reader.readAsText(file);
+};
+
+function convertEvents(psychEvents) {
+    let events = [];
+
+    if (!psychEvents) return events;
+
+    psychEvents.forEach(ev => {
+        let time = ev[0];
+        let name = ev[1];
+        let v1 = ev[2];
+        let v2 = ev[3];
+
+        // MAPEAMENTO REAL
+        switch(name) {
+
+            case "Change Camera Focus":
+                events.push({
+                    t: time,
+                    e: "FocusCamera",
+                    v: { char: v1 == "dad" ? 1 : 0 }
+                });
+            break;
+
+            case "Add Camera Zoom":
+                events.push({
+                    t: time,
+                    e: "ZoomCamera",
+                    v: {
+                        zoom: parseFloat(v1) || 1.2,
+                        duration: 0.5
+                    }
+                });
+            break;
+
+            case "Play Animation":
+                events.push({
+                    t: time,
+                    e: "PlayAnimation",
+                    v: {
+                        anim: v1,
+                        target: v2 || "boyfriend",
+                        force: true
+                    }
+                });
+            break;
+
+            default:
+                // fallback (mantém evento bruto)
+                events.push({
+                    t: time,
+                    e: name,
+                    v: {
+                        value1: v1,
+                        value2: v2
+                    }
+                });
+        }
+    });
+
+    return events;
+}
+
+function convert() {
+    if (!chartData) return alert("Carregue um chart!");
+
+    let song = chartData.song || chartData;
+    let diff = document.getElementById("diff").value;
+
+    let notes = [];
+
+    song.notes.forEach(section => {
+        if (!section.sectionNotes) return;
+
+        section.sectionNotes.forEach(n => {
+            notes.push({
+                t: n[0],
+                d: n[1],
+                l: n[2] > 0 ? n[2] * 1.45 : undefined
+            });
+        });
+    });
+
+    notes = notes.map(n => {
+        if (!n.l) delete n.l;
+        return n;
+    });
+
+    notes.sort((a,b)=>a.t-b.t);
+
+    // EVENTOS (pega do chart)
+    let events = convertEvents(song.events || chartData.events);
+
+    let finalJSON = {
+        version: "2.0.0",
+
+        // metadata
+        songName: song.song,
+        artist: "Unknown",
+        charter: "Converted Tool",
+
+        playData: {
+            difficulties: [diff],
+            characters: {
+                player: song.player1,
+                opponent: song.player2,
+                opponentVocals: [song.player2],
+                playerVocals: [song.player1]
+            },
+            stage: "mainStage",
+            noteStyle: "funkin"
+        },
+
+        timeChanges: [{
+            t: 0,
+            b: 0,
+            bpm: song.bpm,
+            bt: [4,4,4,4]
+        }],
+
+        scrollSpeed: {
+            [diff]: song.speed || 1
+        },
+
+        events: events,
+
+        notes: {
+            [diff]: notes
+        }
+    };
+
+    document.getElementById("output").value =
+        JSON.stringify(finalJSON, null, 2);
+}
+
+function download() {
+    let text = document.getElementById("output").value;
+    if (!text) return alert("Nada!");
+
+    let blob = new Blob([text], {type:"application/json"});
+    let a = document.createElement("a");
+
+    a.href = URL.createObjectURL(blob);
+    a.download = "vslice_full.json";
+    a.click();
+}
+</script>
+
+</body>
+</html>
