@@ -1,309 +1,702 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FNF Converter Ultimate</title>
-
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-body {
-    background:#0f0f0f;
-    color:#fff;
-    font-family:Arial;
-    text-align:center;
-}
+  :root {
+    --bg:       #060610;
+    --surface:  #0d0d22;
+    --border:   #1a1a3a;
+    --neon-m:   #ff2d78;
+    --neon-b:   #00f0ff;
+    --neon-g:   #39ff14;
+    --neon-y:   #ffe600;
+    --text:     #e8e8ff;
+    --muted:    #5a5a8a;
+    --glow-m:   0 0 8px #ff2d78, 0 0 24px #ff2d7855;
+    --glow-b:   0 0 8px #00f0ff, 0 0 24px #00f0ff55;
+    --glow-g:   0 0 8px #39ff14, 0 0 24px #39ff1455;
+  }
 
-textarea {
-    width:90%;
-    height:180px;
-    background:#111;
-    color:#0f0;
-    margin:10px;
-}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-button, select, input {
-    padding:10px;
-    margin:10px;
-}
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── Animated background ── */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0,240,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,240,255,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridScroll 20s linear infinite;
+  }
+  @keyframes gridScroll { to { background-position: 0 40px; } }
+
+  .scanlines {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px, transparent 3px,
+      rgba(0,0,0,.18) 3px, rgba(0,0,0,.18) 4px
+    );
+  }
+
+  /* falling notes */
+  .notes-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .note {
+    position: absolute; top: -60px; width: 28px; height: 22px;
+    border-radius: 4px; opacity: .13;
+    animation: noteFall linear infinite;
+  }
+  @keyframes noteFall { to { transform: translateY(110vh) rotate(15deg); } }
+
+  /* ── Layout ── */
+  .wrapper {
+    position: relative; z-index: 1;
+    max-width: 860px; margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center; padding: 36px 0 28px;
+  }
+  .logo {
+    font-family: 'VT323', monospace;
+    font-size: clamp(2.8rem, 8vw, 5rem);
+    letter-spacing: .05em;
+    background: linear-gradient(90deg, var(--neon-m), var(--neon-b), var(--neon-m));
+    background-size: 200% auto;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 4s linear infinite;
+    filter: drop-shadow(0 0 12px #ff2d7888);
+  }
+  @keyframes shimmer { to { background-position: 200% center; } }
+  .logo-sub {
+    font-size: .78rem; color: var(--muted); letter-spacing: .3em;
+    text-transform: uppercase; margin-top: 6px;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    font-family: 'VT323', monospace; font-size: 1.35rem;
+    color: var(--muted); padding: 10px 22px 12px;
+    letter-spacing: .08em;
+    position: relative; transition: color .2s;
+  }
+  .tab-btn::after {
+    content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px;
+    background: var(--neon-m); transform: scaleX(0);
+    transition: transform .25s cubic-bezier(.4,0,.2,1);
+    box-shadow: var(--glow-m);
+  }
+  .tab-btn.active { color: var(--neon-m); }
+  .tab-btn.active::after { transform: scaleX(1); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  .tab-panel { display: none; animation: fadeUp .3s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(10px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px; padding: 24px;
+    margin-bottom: 20px;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .card.accent-m::before { background: linear-gradient(90deg, var(--neon-m), transparent); }
+  .card.accent-b::before { background: linear-gradient(90deg, var(--neon-b), transparent); }
+  .card.accent-g::before { background: linear-gradient(90deg, var(--neon-g), transparent); }
+
+  .card-title {
+    font-family: 'VT323', monospace; font-size: 1.4rem;
+    letter-spacing: .1em; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-title .icon { font-size: 1.2rem; }
+
+  /* ── Drop zone ── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 6px; padding: 28px;
+    text-align: center; cursor: pointer;
+    transition: border-color .2s, background .2s;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--neon-b);
+    background: rgba(0,240,255,.04);
+    box-shadow: inset 0 0 20px rgba(0,240,255,.05);
+  }
+  .drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon { font-size: 2rem; margin-bottom: 8px; }
+  .drop-label { font-size: .8rem; color: var(--muted); }
+  .drop-loaded { color: var(--neon-g); font-size: .85rem; margin-top: 8px; }
+
+  /* ── Controls row ── */
+  .controls-row {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin: 14px 0;
+  }
+
+  label.field-label {
+    font-size: .75rem; color: var(--muted); letter-spacing: .12em;
+    text-transform: uppercase; margin-right: 4px;
+  }
+
+  select, input[type=text] {
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); font-family: 'Share Tech Mono', monospace;
+    font-size: .85rem; padding: 7px 12px; border-radius: 4px;
+    appearance: none; outline: none; transition: border-color .2s;
+  }
+  select:focus, input[type=text]:focus {
+    border-color: var(--neon-b); box-shadow: 0 0 0 2px rgba(0,240,255,.12);
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    font-family: 'VT323', monospace; font-size: 1.1rem;
+    letter-spacing: .1em; padding: 9px 22px;
+    border: none; border-radius: 4px; cursor: pointer;
+    transition: filter .15s, transform .1s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:active { transform: scale(.97); }
+
+  .btn-primary {
+    background: var(--neon-m); color: #000;
+    box-shadow: var(--glow-m);
+  }
+  .btn-primary:hover { filter: brightness(1.15); }
+
+  .btn-dl {
+    background: transparent; color: var(--neon-g);
+    border: 1px solid var(--neon-g);
+    box-shadow: var(--glow-g);
+  }
+  .btn-dl:hover { background: rgba(57,255,20,.08); }
+  .btn-dl:disabled { opacity: .35; cursor: not-allowed; filter: none; }
+
+  /* ── Output ── */
+  .output-section { margin-top: 18px; }
+  .output-label {
+    font-size: .7rem; color: var(--muted); letter-spacing: .2em;
+    text-transform: uppercase; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  textarea {
+    width: 100%; height: 160px;
+    background: #080816; color: #7fffb0;
+    border: 1px solid var(--border); border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace; font-size: .78rem;
+    padding: 12px; resize: vertical; outline: none;
+    transition: border-color .2s;
+  }
+  textarea:focus { border-color: var(--neon-b); }
+
+  .output-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px;
+  }
+  @media (max-width: 580px) { .output-row { grid-template-columns: 1fr; } }
+
+  .output-block {}
+
+  /* ── Diff pills ── */
+  .diff-pills {
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .diff-pill {
+    font-family: 'VT323', monospace; font-size: 1rem;
+    letter-spacing: .08em; padding: 5px 16px;
+    border: 1px solid var(--border); border-radius: 20px;
+    cursor: pointer; background: none; color: var(--muted);
+    transition: all .15s;
+  }
+  .diff-pill[data-val=easy].active   { border-color: var(--neon-g); color: var(--neon-g); box-shadow: var(--glow-g); }
+  .diff-pill[data-val=normal].active { border-color: var(--neon-y); color: var(--neon-y); box-shadow: 0 0 8px #ffe600, 0 0 24px #ffe60055; }
+  .diff-pill[data-val=hard].active   { border-color: var(--neon-m); color: var(--neon-m); box-shadow: var(--glow-m); }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--surface); border: 1px solid var(--neon-g);
+    color: var(--neon-g); font-size: .85rem; padding: 10px 22px;
+    border-radius: 4px; box-shadow: var(--glow-g);
+    transition: transform .3s cubic-bezier(.4,0,.2,1); z-index: 100;
+    pointer-events: none;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Warnings ── */
+  .warn-box {
+    background: rgba(255,230,0,.06); border: 1px solid rgba(255,230,0,.25);
+    border-radius: 4px; padding: 10px 14px; font-size: .77rem;
+    color: #ffe600cc; margin-top: 12px; line-height: 1.6;
+    display: none;
+  }
+  .warn-box.visible { display: block; }
+
+  /* ── renderType chips ── */
+  .render-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .render-chip {
+    font-family: 'VT323', monospace; font-size: 1rem; padding: 5px 14px;
+    border: 1px solid var(--border); border-radius: 4px;
+    cursor: pointer; background: none; color: var(--muted); transition: all .15s;
+  }
+  .render-chip.active {
+    border-color: var(--neon-b); color: var(--neon-b); box-shadow: var(--glow-b);
+  }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+
+  footer {
+    text-align: center; font-size: .7rem; color: var(--muted);
+    margin-top: 40px; letter-spacing: .15em;
+  }
+  footer a { color: var(--neon-m); text-decoration: none; }
 </style>
 </head>
 <body>
 
-<h1>🔥 FNF Converter Ultimate</h1>
+<div class="bg-grid"></div>
+<div class="scanlines"></div>
+<div class="notes-bg" id="notesBg"></div>
 
-<!-- CHART -->
-<h2>🎵 Chart Converter</h2>
-<input type="file" id="chartInput" accept=".json">
+<div class="wrapper">
+  <header>
+    <div class="logo">🎵 FNF CONVERTER</div>
+    <div class="logo-sub">Psych Engine → FunkinCrew · Ultimate Edition</div>
+  </header>
 
-<br>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('chart', this)">📦 Chart</button>
+    <button class="tab-btn" onclick="switchTab('char', this)">🎭 Character</button>
+  </div>
 
-<select id="diff">
-<option value="easy">Easy</option>
-<option value="normal" selected>Normal</option>
-<option value="hard">Hard</option>
-</select>
+  <!-- ═══════════════ CHART PANEL ═══════════════ -->
+  <div class="tab-panel active" id="tab-chart">
 
-<br>
-<button onclick="convertChart()">Converter Chart</button>
+    <div class="card accent-m">
+      <div class="card-title"><span class="icon">📂</span> Load Chart JSON</div>
+      <div class="drop-zone" id="chartDrop">
+        <input type="file" id="chartInput" accept=".json">
+        <div class="drop-icon">🎵</div>
+        <div>Drop your Psych Engine chart here</div>
+        <div class="drop-label">or click to browse · .json</div>
+        <div class="drop-loaded" id="chartLoaded"></div>
+      </div>
 
-<h3>📦 Chart</h3>
-<textarea id="chartOut"></textarea>
-<button onclick="downloadChart()">Baixar Chart</button>
+      <div class="controls-row" style="margin-top:18px;">
+        <label class="field-label">Difficulty</label>
+        <div class="diff-pills">
+          <button class="diff-pill" data-val="easy" onclick="selectDiff(this)">EASY</button>
+          <button class="diff-pill active" data-val="normal" onclick="selectDiff(this)">NORMAL</button>
+          <button class="diff-pill" data-val="hard" onclick="selectDiff(this)">HARD</button>
+        </div>
+      </div>
 
-<h3>📄 Metadata</h3>
-<textarea id="metaOut"></textarea>
-<button onclick="downloadMeta()">Baixar Metadata</button>
+      <div class="controls-row">
+        <label class="field-label">Artist</label>
+        <input type="text" id="artistInput" placeholder="Unknown" style="width:180px;">
+        <label class="field-label" style="margin-left:8px;">Charter</label>
+        <input type="text" id="charterInput" placeholder="Converted Tool" style="width:180px;">
+      </div>
 
-<hr>
+      <div class="controls-row">
+        <button class="btn btn-primary" onclick="convertChart()">▶ CONVERT CHART</button>
+      </div>
 
-<!-- CHARACTER -->
-<h2>🎭 Character Converter</h2>
-<input type="file" id="charInput" accept=".json">
+      <div class="warn-box" id="chartWarn"></div>
+    </div>
 
-<br>
-<button onclick="convertCharacter()">Converter Character</button>
+    <div class="card accent-b">
+      <div class="card-title"><span class="icon">📤</span> Output</div>
 
-<textarea id="charOut"></textarea>
-<button onclick="downloadChar()">Baixar Character</button>
+      <div class="output-row">
+        <div class="output-block">
+          <div class="output-label">
+            <span>chart.json</span>
+            <button class="btn btn-dl" id="dlChart" onclick="download('chartOut','chart.json')" disabled>⬇ Download</button>
+          </div>
+          <textarea id="chartOut" readonly placeholder="// converted chart appears here..."></textarea>
+        </div>
+        <div class="output-block">
+          <div class="output-label">
+            <span>metadata.json</span>
+            <button class="btn btn-dl" id="dlMeta" onclick="download('metaOut','metadata.json')" disabled>⬇ Download</button>
+          </div>
+          <textarea id="metaOut" readonly placeholder="// metadata appears here..."></textarea>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-chart -->
+
+  <!-- ═══════════════ CHARACTER PANEL ═══════════════ -->
+  <div class="tab-panel" id="tab-char">
+
+    <div class="card accent-b">
+      <div class="card-title"><span class="icon">📂</span> Load Character JSON</div>
+      <div class="drop-zone" id="charDrop">
+        <input type="file" id="charInput" accept=".json">
+        <div class="drop-icon">🎭</div>
+        <div>Drop your Psych Engine character here</div>
+        <div class="drop-label">or click to browse · .json</div>
+        <div class="drop-loaded" id="charLoaded"></div>
+      </div>
+
+      <div class="controls-row" style="margin-top:18px;">
+        <label class="field-label">Render Type</label>
+        <div class="render-chips">
+          <button class="render-chip active" data-val="sparrow" onclick="selectRender(this)">Sparrow / XML</button>
+          <button class="render-chip" data-val="multisparrow" onclick="selectRender(this)">MultiSparrow</button>
+          <button class="render-chip" data-val="multianimateatlas" onclick="selectRender(this)">Atlas</button>
+          <button class="render-chip" data-val="packer" onclick="selectRender(this)">Packer</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-primary" onclick="convertCharacter()">▶ CONVERT CHARACTER</button>
+      </div>
+    </div>
+
+    <div class="card accent-g">
+      <div class="card-title"><span class="icon">📤</span> Output</div>
+      <div class="output-label">
+        <span>character.json</span>
+        <button class="btn btn-dl" id="dlChar" onclick="download('charOut','character.json')" disabled>⬇ Download</button>
+      </div>
+      <textarea id="charOut" readonly placeholder="// converted character appears here..." style="height:220px;"></textarea>
+    </div>
+
+  </div><!-- /tab-char -->
+
+  <footer>
+    Funkin-Converter · <a href="https://github.com/Brenninho-Stuff/Funkin-Converter" target="_blank">GitHub</a>
+    &nbsp;·&nbsp; Apache-2.0
+  </footer>
+</div>
+
+<div id="toast">✓ Converted successfully!</div>
 
 <script>
+// ═══════════════════════════════════════════════
+//  BACKGROUND NOTES
+// ═══════════════════════════════════════════════
+(function () {
+  const colors = ['#ff2d78','#00f0ff','#39ff14','#ffe600'];
+  const dirs = ['▲','▼','◀','▶'];
+  const nb = document.getElementById('notesBg');
+  for (let i = 0; i < 18; i++) {
+    const n = document.createElement('div');
+    n.className = 'note';
+    const c = colors[i % 4];
+    n.style.cssText = `
+      left:${Math.random()*100}%;
+      background:${c};
+      box-shadow:0 0 8px ${c};
+      animation-duration:${6 + Math.random()*12}s;
+      animation-delay:-${Math.random()*14}s;
+      font-size:14px; line-height:22px; text-align:center; color:#000; font-weight:bold;
+    `;
+    n.textContent = dirs[i % 4];
+    nb.appendChild(n);
+  }
+})();
 
-// ================= CHART =================
-
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
 let chartData = null;
+let charData  = null;
+let selectedDiff   = 'normal';
+let selectedRender = 'sparrow';
 
-document.getElementById("chartInput").addEventListener("change", e => {
-    const file = e.target.files[0];
-    const reader = new FileReader();
+// ═══════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
 
-    reader.onload = () => {
-        chartData = JSON.parse(reader.result);
-        alert("Chart carregado!");
+function selectDiff(btn) {
+  document.querySelectorAll('.diff-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  selectedDiff = btn.dataset.val;
+}
+
+function selectRender(btn) {
+  document.querySelectorAll('.render-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  selectedRender = btn.dataset.val;
+}
+
+function toast(msg, ok = true) {
+  const t = document.getElementById('toast');
+  t.textContent = (ok ? '✓ ' : '⚠ ') + msg;
+  t.style.borderColor = ok ? 'var(--neon-g)' : 'var(--neon-y)';
+  t.style.color = ok ? 'var(--neon-g)' : 'var(--neon-y)';
+  t.style.boxShadow = ok ? 'var(--glow-g)' : '0 0 8px #ffe600,0 0 24px #ffe60055';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function showWarn(id, html) {
+  const el = document.getElementById(id);
+  if (html) { el.innerHTML = html; el.classList.add('visible'); }
+  else { el.classList.remove('visible'); }
+}
+
+function download(textareaId, filename) {
+  const txt = document.getElementById(textareaId).value;
+  if (!txt) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+  a.download = filename;
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+//  DROP ZONE SETUP
+// ═══════════════════════════════════════════════
+function setupDrop(zoneId, inputId, loadedId, callback) {
+  const zone  = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  const lbl   = document.getElementById(loadedId);
+
+  function loadFile(file) {
+    if (!file || !file.name.endsWith('.json')) {
+      toast('Only .json files are accepted', false); return;
+    }
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        callback(JSON.parse(r.result));
+        lbl.textContent = '✓ ' + file.name + ' loaded';
+        zone.style.borderColor = 'var(--neon-g)';
+      } catch (e) {
+        toast('Invalid JSON: ' + e.message, false);
+      }
     };
+    r.readAsText(file);
+  }
 
-    reader.readAsText(file);
-});
+  input.addEventListener('change', e => loadFile(e.target.files[0]));
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', ()=> zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    loadFile(e.dataTransfer.files[0]);
+  });
+}
 
-// EVENTOS
+setupDrop('chartDrop','chartInput','chartLoaded', d => { chartData = d; });
+setupDrop('charDrop', 'charInput', 'charLoaded',  d => { charData  = d; });
+
+// ═══════════════════════════════════════════════
+//  CHART CONVERTER  (Psych Engine → FunkinCrew)
+// ═══════════════════════════════════════════════
 function convertEvents(psychEvents) {
-    let events = [];
-    if (!psychEvents) return events;
-
-    psychEvents.forEach(ev => {
-        let time = ev[0];
-        let name = ev[1];
-        let v1 = ev[2];
-        let v2 = ev[3];
-
-        switch(name) {
-
-            case "Change Camera Focus":
-                events.push({
-                    t: time,
-                    e: "FocusCamera",
-                    v: { char: v1 == "dad" ? 1 : 0 }
-                });
-            break;
-
-            case "Add Camera Zoom":
-                events.push({
-                    t: time,
-                    e: "ZoomCamera",
-                    v: {
-                        zoom: parseFloat(v1) || 1.2,
-                        duration: 0.5
-                    }
-                });
-            break;
-
-            case "Play Animation":
-                events.push({
-                    t: time,
-                    e: "PlayAnimation",
-                    v: {
-                        anim: v1,
-                        target: v2 || "boyfriend",
-                        force: true
-                    }
-                });
-            break;
-
-            default:
-                events.push({
-                    t: time,
-                    e: name,
-                    v: { value1: v1, value2: v2 }
-                });
-        }
-    });
-
-    return events;
+  if (!psychEvents) return [];
+  const mapped = [];
+  for (const ev of psychEvents) {
+    const [time, name, v1, v2] = ev;
+    switch (name) {
+      case 'Change Camera Focus':
+        mapped.push({ t: time, e: 'FocusCamera', v: { char: v1 === 'dad' ? 1 : 0 } });
+        break;
+      case 'Add Camera Zoom':
+        mapped.push({ t: time, e: 'ZoomCamera', v: { zoom: parseFloat(v1) || 1.2, duration: 0.5 } });
+        break;
+      case 'Play Animation':
+        mapped.push({ t: time, e: 'PlayAnimation', v: { anim: v1, target: v2 || 'boyfriend', force: true } });
+        break;
+      default:
+        mapped.push({ t: time, e: name, v: { value1: v1, value2: v2 } });
+    }
+  }
+  return mapped;
 }
 
-// CONVERTER CHART
 function convertChart() {
-    if (!chartData) return alert("Carregue um chart!");
+  if (!chartData) { toast('Load a chart first!', false); return; }
 
-    let song = chartData.song || chartData;
-    let diff = document.getElementById("diff").value;
+  const song = chartData.song ?? chartData;
+  const diff = selectedDiff;
+  const artist  = document.getElementById('artistInput').value.trim()  || 'Unknown';
+  const charter = document.getElementById('charterInput').value.trim() || 'Converted Tool';
 
-    let notes = [];
+  const warnings = [];
+  const notes = [];
 
-    song.notes.forEach(section => {
-        if (!section.sectionNotes) return;
+  // BPM / step crochet for sustain correction
+  const baseBpm       = song.bpm ?? 120;
+  const stepCrochet   = (60 / baseBpm * 1000) / 4;   // one step in ms
 
-        section.sectionNotes.forEach(n => {
-            notes.push({
-                t: n[0],
-                d: n[1],
-                l: n[2] > 0 ? n[2] * 1.45 : undefined
-            });
-        });
-    });
+  // BPM changes (Psych stores them in song.bpmChanges or song.bpm_changes)
+  const rawBpmChanges = song.bpmChanges ?? song.bpm_changes ?? [];
+  const timeChanges = [{ t: 0, b: 0, bpm: baseBpm, bt: [4, 4, 4, 4] }];
+  if (rawBpmChanges.length > 0) {
+    for (const bc of rawBpmChanges) {
+      const [time, bpm] = bc;
+      timeChanges.push({ t: time, b: 0, bpm: bpm, bt: [4, 4, 4, 4] });
+    }
+    warnings.push(`⚡ ${rawBpmChanges.length} BPM change(s) detected and mapped.`);
+  }
 
-    notes = notes.map(n => {
-        if (!n.l) delete n.l;
-        return n;
-    });
+  // Note sections → unified note list with direction normalization
+  let sectionIndex = 0;
+  for (const section of (song.notes ?? [])) {
+    if (!section.sectionNotes) { sectionIndex++; continue; }
+    const mustHit = section.mustHitSection ?? true;
 
-    notes.sort((a,b)=>a.t-b.t);
+    for (const n of section.sectionNotes) {
+      let [time, dir, sustain] = n;
 
-    let events = convertEvents(song.events || chartData.events);
+      // Psych stores opponent notes as 4–7; normalise all to 0–3
+      // In FunkinCrew format, direction encodes side in `d` field
+      // 0-3 = player side; 4-7 = opponent side (same in FunkinCrew)
+      // No remapping needed IF we keep the semantic intact.
+      // Psych: mustHit=true → 0-3 are BF, 4-7 are DAD
+      //        mustHit=false → 0-3 are DAD, 4-7 are BF
+      // FunkinCrew expects: 4-7 always opponent, 0-3 always player
+      if (!mustHit) {
+        // flip: 0-3 → 4-7, 4-7 → 0-3
+        dir = dir < 4 ? dir + 4 : dir - 4;
+      }
 
-    let chart = {
-        version: "2.0.0",
-        scrollSpeed: {
-            [diff]: song.speed || 1
-        },
-        events: events,
-        notes: {
-            [diff]: notes
-        }
-    };
+      // Sustain: Psych uses raw ms, FunkinCrew uses "steps"
+      // Convert ms → steps using base step crochet
+      let sustainSteps = undefined;
+      if (sustain > 0) {
+        sustainSteps = Math.round(sustain / stepCrochet * 10) / 10;
+      }
 
-    let metadata = {
-        version: "2.2.4",
-        songName: song.song,
-        artist: "Unknown",
-        charter: "Converted Tool",
+      const note = { t: time, d: dir };
+      if (sustainSteps !== undefined) note.l = sustainSteps;
+      notes.push(note);
+    }
+    sectionIndex++;
+  }
 
-        playData: {
-            difficulties: [diff],
-            characters: {
-                player: song.player1,
-                opponent: song.player2,
-                opponentVocals: [song.player2],
-                playerVocals: [song.player1]
-            },
-            stage: "mainStage",
-            noteStyle: "funkin"
-        },
+  notes.sort((a, b) => a.t - b.t);
 
-        timeChanges: [
-            {
-                t: 0,
-                b: 0,
-                bpm: song.bpm,
-                bt: [4,4,4,4]
-            }
-        ]
-    };
+  const events = convertEvents(song.events ?? chartData.events);
 
-    document.getElementById("chartOut").value =
-        JSON.stringify(chart, null, 2);
+  // Build scrollSpeeds per difficulty (Psych stores one global speed)
+  const speed = song.speed ?? 1;
 
-    document.getElementById("metaOut").value =
-        JSON.stringify(metadata, null, 2);
+  const chart = {
+    version: '2.0.0',
+    scrollSpeed: { [diff]: speed },
+    events: events,
+    notes: { [diff]: notes }
+  };
+
+  const metadata = {
+    version: '2.2.4',
+    songName: song.song ?? 'Unknown',
+    artist: artist,
+    charter: charter,
+    playData: {
+      difficulties: [diff],
+      characters: {
+        player:         song.player1 ?? 'bf',
+        opponent:       song.player2 ?? 'dad',
+        opponentVocals: [song.player2 ?? 'dad'],
+        playerVocals:   [song.player1 ?? 'bf']
+      },
+      stage: song.stage ?? 'mainStage',
+      noteStyle: 'funkin'
+    },
+    timeChanges: timeChanges
+  };
+
+  document.getElementById('chartOut').value = JSON.stringify(chart, null, 2);
+  document.getElementById('metaOut').value  = JSON.stringify(metadata, null, 2);
+  document.getElementById('dlChart').disabled = false;
+  document.getElementById('dlMeta').disabled  = false;
+
+  if (warnings.length > 0) {
+    showWarn('chartWarn', warnings.join('<br>'));
+  } else {
+    showWarn('chartWarn', '');
+  }
+
+  toast('Chart converted! (' + notes.length + ' notes)');
 }
 
-// DOWNLOADS
-function downloadChart() {
-    let blob = new Blob(
-        [document.getElementById("chartOut").value],
-        {type:"application/json"}
-    );
-
-    let a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "chart.json";
-    a.click();
-}
-
-function downloadMeta() {
-    let blob = new Blob(
-        [document.getElementById("metaOut").value],
-        {type:"application/json"}
-    );
-
-    let a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "metadata.json";
-    a.click();
-}
-
-// ================= CHARACTER =================
-
-let charData = null;
-
-document.getElementById("charInput").addEventListener("change", e => {
-    const file = e.target.files[0];
-    const reader = new FileReader();
-
-    reader.onload = () => {
-        charData = JSON.parse(reader.result);
-        alert("Character carregado!");
-    };
-
-    reader.readAsText(file);
-});
-
+// ═══════════════════════════════════════════════
+//  CHARACTER CONVERTER  (Psych → FunkinCrew)
+// ═══════════════════════════════════════════════
 function convertCharacter() {
-    if (!charData) return alert("Carregue um character!");
+  if (!charData) { toast('Load a character first!', false); return; }
 
-    let anims = [];
-
-    charData.animations.forEach(a => {
-        let anim = {
-            name: a.anim,
-            prefix: a.name
-        };
-
-        if (a.offsets) anim.offsets = a.offsets;
-        if (a.loop) anim.looped = true;
-
-        anims.push(anim);
-    });
-
-    let result = {
-        version: "1.0.0",
-        name: charData.healthicon || "character",
-        renderType: "multianimateatlas",
-
-        assetPath: "shared:" + charData.image,
-        flipX: charData.flip_x || false,
-
-        offsets: charData.position || [0,0],
-        cameraOffsets: charData.camera_position || [0,0],
-
-        animations: anims
+  const anims = [];
+  for (const a of (charData.animations ?? [])) {
+    const anim = {
+      name:   a.anim,
+      prefix: a.name
     };
+    if (a.fps)     anim.fps     = a.fps;
+    if (a.loop)    anim.looped  = true;
+    if (a.offsets) anim.offsets = a.offsets;
+    if (Array.isArray(a.indices) && a.indices.length > 0) anim.indices = a.indices;
+    anims.push(anim);
+  }
 
-    document.getElementById("charOut").value =
-        JSON.stringify(result, null, 2);
+  const result = {
+    version:        '1.0.0',
+    name:           charData.healthicon ?? charData.image ?? 'character',
+    renderType:     selectedRender,
+    assetPath:      (charData.image ?? 'shared:characters/unknown'),
+    flipX:          charData.flip_x ?? false,
+    offsets:        charData.position       ?? [0, 0],
+    cameraOffsets:  charData.camera_position ?? [0, 0],
+    healthIcon:     charData.healthicon ?? 'face',
+    startingAnim:   'idle',
+    scale:          charData.scale ?? 1,
+    isPixel:        charData.no_antialiasing ?? false,
+    animations:     anims
+  };
+
+  document.getElementById('charOut').value = JSON.stringify(result, null, 2);
+  document.getElementById('dlChar').disabled = false;
+  toast('Character converted! (' + anims.length + ' animations)');
 }
-
-function downloadChar() {
-    let text = document.getElementById("charOut").value;
-    if (!text) return alert("Nada!");
-
-    let blob = new Blob([text], {type:"application/json"});
-    let a = document.createElement("a");
-
-    a.href = URL.createObjectURL(blob);
-    a.download = "character.json";
-    a.click();
-}
-
 </script>
-
 </body>
 </html>
