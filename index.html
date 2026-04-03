@@ -302,6 +302,7 @@
     <button class="tab-btn active" onclick="switchTab('chart', this)">📦 Chart</button>
     <button class="tab-btn" onclick="switchTab('char', this)">🎭 Character</button>
     <button class="tab-btn" onclick="switchTab('stage', this)">🏙️ Stage</button>
+    <button class="tab-btn" onclick="switchTab('script', this)">📝 Scripter</button>
   </div>
 
   <!-- ═══════════════ CHART PANEL ═══════════════ -->
@@ -465,6 +466,55 @@
 
   </div><!-- /tab-stage -->
 
+  <!-- ═══════════════ SCRIPTER PANEL ═══════════════ -->
+  <div class="tab-panel" id="tab-script">
+
+    <div class="card accent-m">
+      <div class="card-title"><span class="icon">📂</span> Load Lua Script</div>
+      <div class="drop-zone" id="scriptLuaDrop">
+        <input type="file" id="scriptLuaInput" accept=".lua,.txt">
+        <div class="drop-icon">📜</div>
+        <div>Drop your Psych Engine .lua script here</div>
+        <div class="drop-label">or click to browse · .lua / .txt</div>
+        <div class="drop-loaded" id="scriptLuaLoaded"></div>
+      </div>
+    </div>
+
+    <div class="card accent-b">
+      <div class="card-title"><span class="icon">⚙️</span> Options</div>
+
+      <div class="controls-row">
+        <label class="field-label">Class Name</label>
+        <input type="text" id="scriptClassName" placeholder="MyModule" style="width:200px;">
+        <label class="field-label" style="margin-left:8px;">Script Type</label>
+        <div class="render-chips" id="scriptTypeChips">
+          <button class="render-chip active" data-val="Module"     onclick="selectChip(this,'scriptTypeChips')">Module</button>
+          <button class="render-chip"        data-val="Stage"      onclick="selectChip(this,'scriptTypeChips')">Stage</button>
+          <button class="render-chip"        data-val="SongModule" onclick="selectChip(this,'scriptTypeChips')">Song Module</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-primary" onclick="convertScript()">▶ TRANSPILE TO HXC</button>
+      </div>
+
+      <div class="warn-box visible" id="scriptInfo" style="background:rgba(255,45,120,.05);border-color:rgba(255,45,120,.25);color:#ff2d78aa;margin-top:12px;">
+        ⚠️ This transpiler handles common Psych Engine patterns. Complex runtime logic, closures, and custom Lua libraries will need manual review. Output is a starting point, not guaranteed to compile as-is.
+      </div>
+      <div class="warn-box" id="scriptWarn"></div>
+    </div>
+
+    <div class="card accent-g">
+      <div class="card-title"><span class="icon">📤</span> Output <span style="font-size:.75rem;color:var(--muted);font-family:'Share Tech Mono',monospace;">· Haxe (.hx)</span></div>
+      <div class="output-label">
+        <span id="scriptOutLabel">MyModule.hx</span>
+        <button class="btn btn-dl" id="dlScript" onclick="downloadScript()" disabled>⬇ Download</button>
+      </div>
+      <textarea id="scriptOut" readonly placeholder="// transpiled Haxe appears here..." style="height:420px; color:#a0c8ff;"></textarea>
+    </div>
+
+  </div><!-- /tab-script -->
+
   <footer>
     Funkin-Converter · <a href="https://github.com/Brenninho-Stuff/Funkin-Converter" target="_blank">GitHub</a>
     &nbsp;·&nbsp; Apache-2.0
@@ -505,6 +555,7 @@ let chartData = null;
 let charData  = null;
 let stageJsonData = null;
 let stageLuaText  = null;
+let scriptLuaText = null;
 let selectedDiff   = 'normal';
 let selectedRender = 'sparrow';
 
@@ -528,6 +579,11 @@ function selectRender(btn) {
   document.querySelectorAll('.render-chip').forEach(c => c.classList.remove('active'));
   btn.classList.add('active');
   selectedRender = btn.dataset.val;
+}
+
+function selectChip(btn, groupId) {
+  document.getElementById(groupId).querySelectorAll('.render-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
 }
 
 function toast(msg, ok = true) {
@@ -590,6 +646,7 @@ function setupDrop(zoneId, inputId, loadedId, callback) {
 }
 
 setupDrop('chartDrop','chartInput','chartLoaded', d => { chartData = d; });
+setupDrop('charDrop', 'charInput', 'charLoaded',  d => { charData  = d; });
 setupDrop('stageJsonDrop', 'stageJsonInput', 'stageJsonLoaded', d => { stageJsonData = d; });
 
 // Lua drop zone (text file, not JSON)
@@ -967,6 +1024,586 @@ function convertCharacter() {
   document.getElementById('charOut').value = JSON.stringify(result, null, 2);
   document.getElementById('dlChar').disabled = false;
   toast('Character converted! (' + anims.length + ' animations)');
+}
+
+// ═══════════════════════════════════════════════
+//  SCRIPTER DROP ZONE
+// ═══════════════════════════════════════════════
+(function () {
+  const zone  = document.getElementById('scriptLuaDrop');
+  const input = document.getElementById('scriptLuaInput');
+  const lbl   = document.getElementById('scriptLuaLoaded');
+  function load(file) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      scriptLuaText = r.result;
+      lbl.textContent = '✓ ' + file.name + ' loaded';
+      zone.style.borderColor = 'var(--neon-g)';
+      // Auto-suggest class name from filename
+      const base = file.name.replace(/\.[^.]+$/, '');
+      const camel = base.replace(/[-_](\w)/g, (_, c) => c.toUpperCase());
+      const cap   = camel.charAt(0).toUpperCase() + camel.slice(1);
+      const el = document.getElementById('scriptClassName');
+      if (!el.value) el.value = cap;
+      document.getElementById('scriptOutLabel').textContent = cap + '.hx';
+    };
+    r.readAsText(file);
+  }
+  input.addEventListener('change', e => load(e.target.files[0]));
+  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', ()  => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop',      e  => { e.preventDefault(); zone.classList.remove('drag-over'); load(e.dataTransfer.files[0]); });
+})();
+
+function downloadScript() {
+  const txt  = document.getElementById('scriptOut').value;
+  const name = (document.getElementById('scriptClassName').value.trim() || 'Script') + '.hx';
+  if (!txt) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+  a.download = name;
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+//  LUA → HXC TRANSPILER
+// ═══════════════════════════════════════════════
+
+// ── Ease name map ──
+const EASE_MAP = {
+  linear:'FlxEase.linear',
+  sineIn:'FlxEase.sineIn', sineOut:'FlxEase.sineOut', sineInOut:'FlxEase.sineInOut',
+  quadIn:'FlxEase.quadIn', quadOut:'FlxEase.quadOut', quadInOut:'FlxEase.quadInOut',
+  cubeIn:'FlxEase.cubeIn', cubeOut:'FlxEase.cubeOut', cubeInOut:'FlxEase.cubeInOut',
+  quartIn:'FlxEase.quartIn', quartOut:'FlxEase.quartOut', quartInOut:'FlxEase.quartInOut',
+  quintIn:'FlxEase.quintIn', quintOut:'FlxEase.quintOut', quintInOut:'FlxEase.quintInOut',
+  expoIn:'FlxEase.expoIn', expoOut:'FlxEase.expoOut', expoInOut:'FlxEase.expoInOut',
+  circIn:'FlxEase.circIn', circOut:'FlxEase.circOut', circInOut:'FlxEase.circInOut',
+  bounceIn:'FlxEase.bounceIn', bounceOut:'FlxEase.bounceOut', bounceInOut:'FlxEase.bounceInOut',
+  elasticIn:'FlxEase.elasticIn', elasticOut:'FlxEase.elasticOut', elasticInOut:'FlxEase.elasticInOut',
+  backIn:'FlxEase.backIn', backOut:'FlxEase.backOut', backInOut:'FlxEase.backInOut',
+};
+function luaEase(e) { return EASE_MAP[e.trim()] || `FlxEase.${e.trim()}`; }
+
+// ── Function signature / param mapping ──
+const FUNC_MAP = {
+  onCreate:          { sig: 'override function onCreate(event:ScriptEvent):Void', needSuper: true,  renames: {} },
+  onCreatePost:      { sig: 'override function onCreatePost(event:ScriptEvent):Void', needSuper: true, renames: {} },
+  onDestroy:         { sig: 'override function onDestroy(event:ScriptEvent):Void', needSuper: true, renames: {} },
+  onUpdate:          { sig: 'override function onUpdate(event:UpdateScriptEvent):Void', needSuper: true,
+                       renames: { elapsed: 'event.elapsed' } },
+  onUpdatePost:      { sig: 'override function onUpdatePost(event:UpdateScriptEvent):Void', needSuper: true,
+                       renames: { elapsed: 'event.elapsed' } },
+  onBeatHit:         { sig: 'override function onBeatHit(event:SongTimeScriptEvent):Void', needSuper: true,
+                       renames: { curBeat: 'event.beat' } },
+  onStepHit:         { sig: 'override function onStepHit(event:SongTimeScriptEvent):Void', needSuper: true,
+                       renames: { curStep: 'event.step' } },
+  onSectionHit:      { sig: 'override function onSectionHit(event:SongSectionScriptEvent):Void', needSuper: true, renames: {} },
+  onSongStart:       { sig: 'override function onSongStart(event:ScriptEvent):Void', needSuper: true, renames: {} },
+  onSongEnd:         { sig: 'override function onSongEnd(event:ScriptEvent):Void', needSuper: true, renames: {} },
+  onPause:           { sig: 'override function onPause(event:PauseScriptEvent):Void', needSuper: true, renames: {} },
+  onResume:          { sig: 'override function onResume(event:ScriptEvent):Void', needSuper: true, renames: {} },
+  onGameOver:        { sig: 'override function onGameOver(event:ScriptEvent):Void', needSuper: true, renames: {} },
+  onCountdownStart:  { sig: 'override function onCountdownStart(event:CountdownScriptEvent):Void', needSuper: true, renames: {} },
+  onCountdownStep:   { sig: 'override function onCountdownStep(event:CountdownScriptEvent):Void', needSuper: true, renames: {} },
+  onStateChangeEnd:  { sig: 'override function onStateChangeEnd(event:StateChangeScriptEvent):Void', needSuper: true, renames: {} },
+  onSubStateOpenEnd: { sig: 'override function onSubStateOpenEnd(event:SubStateScriptEvent):Void', needSuper: true, renames: {} },
+  goodNoteHit:       { sig: 'override function onNoteHit(event:HitNoteScriptEvent):Void', needSuper: true,
+                       renames: { noteData: 'event.note.data.dir', noteType: 'event.note.data.kind', isSustainNote: 'event.note.isHoldNote' } },
+  opponentNoteHit:   { sig: 'override function onOpponentNoteHit(event:HitNoteScriptEvent):Void', needSuper: true,
+                       renames: { noteData: 'event.note.data.dir', noteType: 'event.note.data.kind', isSustainNote: 'event.note.isHoldNote' } },
+  noteMiss:          { sig: 'override function onNoteMiss(event:NoteScriptEvent):Void', needSuper: true,
+                       renames: { noteData: 'event.note.data.dir', noteType: 'event.note.data.kind' } },
+  onTimerCompleted:  { sig: '// ⚠️ onTimerCompleted: use inline FlxTimer callbacks instead\n  function _onTimerCompleted(tag:String, loops:Int, loopsLeft:Int):Void',
+                       needSuper: false, renames: {} },
+};
+
+// ── Base imports per script type ──
+const TYPE_IMPORTS = {
+  Module: [
+    'import flixel.FlxG;', 'import flixel.tweens.FlxTween;', 'import flixel.tweens.FlxEase;',
+    'import flixel.util.FlxTimer;',
+    'import funkin.modding.module.Module;',
+    'import funkin.modding.events.ScriptEvent;',
+    'import funkin.modding.events.UpdateScriptEvent;',
+    'import funkin.modding.events.SongTimeScriptEvent;',
+    'import funkin.modding.events.HitNoteScriptEvent;',
+    'import funkin.modding.events.NoteScriptEvent;',
+    'import funkin.modding.events.PauseScriptEvent;',
+    'import funkin.play.PlayState;',
+    'import funkin.Conductor;',
+    'import funkin.ClientPrefs;',
+  ],
+  Stage: [
+    'import flixel.FlxG;', 'import flixel.FlxSprite;',
+    'import flixel.tweens.FlxTween;', 'import flixel.tweens.FlxEase;',
+    'import flixel.util.FlxTimer;',
+    'import funkin.play.stage.Stage;',
+    'import funkin.play.PlayState;',
+    'import funkin.modding.events.ScriptEvent;',
+    'import funkin.modding.events.UpdateScriptEvent;',
+    'import funkin.modding.events.SongTimeScriptEvent;',
+    'import funkin.modding.events.HitNoteScriptEvent;',
+    'import funkin.Conductor;',
+    'import funkin.ClientPrefs;',
+    'import funkin.util.assets.Paths;',
+  ],
+  SongModule: [
+    'import flixel.FlxG;', 'import flixel.tweens.FlxTween;', 'import flixel.tweens.FlxEase;',
+    'import flixel.util.FlxTimer;',
+    'import funkin.modding.module.Module;',
+    'import funkin.play.PlayState;',
+    'import funkin.play.notes.NoteSprite;',
+    'import funkin.play.notes.StrumlineNote;',
+    'import funkin.modding.events.ScriptEvent;',
+    'import funkin.modding.events.UpdateScriptEvent;',
+    'import funkin.modding.events.SongTimeScriptEvent;',
+    'import funkin.modding.events.HitNoteScriptEvent;',
+    'import funkin.modding.events.NoteScriptEvent;',
+    'import funkin.Conductor;',
+    'import funkin.ClientPrefs;',
+  ],
+};
+
+const TYPE_EXTENDS = { Module: 'Module', Stage: 'Stage', SongModule: 'Module' };
+
+// ── Statement-level API transformations ──
+function applyApiSubs(line, extraImports) {
+
+  const addImp = (s) => extraImports.add(s);
+
+  // noteTweenY / noteTweenX / noteTweenAngle
+  line = line.replace(/noteTween(Y|X|Angle)\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
+    (_, prop, tag, id, val, dur, ease) => {
+      addImp('import flixel.tweens.FlxTween;'); addImp('import flixel.tweens.FlxEase;');
+      const p = prop.toLowerCase();
+      return `FlxTween.tween(PlayState.instance.currentStrumLine.members[${id.trim()}], {${p}: ${val.trim()}}, ${dur.trim()}, {ease: ${luaEase(ease)}, type: FlxTween.ONESHOT}) /* tag: ${tag} */`;
+    });
+
+  // doTweenY / doTweenX / doTweenAngle / doTweenAlpha
+  line = line.replace(/doTween([A-Za-z]+)\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
+    (_, prop, tag, obj, val, dur, ease) => {
+      addImp('import flixel.tweens.FlxTween;'); addImp('import flixel.tweens.FlxEase;');
+      return `FlxTween.tween(${obj}, {${prop.toLowerCase()}: ${val.trim()}}, ${dur.trim()}, {ease: ${luaEase(ease)}}) /* tag: ${tag} */`;
+    });
+
+  // runTimer(tag, time, loops?)
+  line = line.replace(/runTimer\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,)]+)(?:\s*,\s*([^)]+))?\s*\)/g,
+    (_, tag, time, loops) => {
+      addImp('import flixel.util.FlxTimer;');
+      return `new FlxTimer().start(${time.trim()}, function(_t:FlxTimer):Void { /* TODO: "${tag}" callback */ }, ${loops ? loops.trim() : '1'})`;
+    });
+
+  // cancelTimer / stopTimer
+  line = line.replace(/(?:cancelTimer|stopTimer)\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+    (_, tag) => `/* TODO: cancel timer "${tag}" – store FlxTimer ref and call .cancel() */`);
+
+  // getPropertyFromGroup
+  line = line.replace(/getPropertyFromGroup\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
+    (_, grp, idx, prop) => {
+      const chain = prop.split('.').join('?.');
+      return `${grp}.members[${idx.trim()}].${chain}`;
+    });
+
+  // setPropertyFromGroup
+  line = line.replace(/setPropertyFromGroup\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*,\s*/g,
+    (_, grp, idx, prop) => `${grp}.members[${idx.trim()}].${prop} = `);
+
+  // getProperty('obj.prop')
+  line = line.replace(/getProperty\s*\(\s*['"]([^.'"]+)\.([^'"]+)['"]\s*\)/g,
+    (_, obj, prop) => `${obj}.${prop}`);
+  // getProperty('prop') — single field
+  line = line.replace(/getProperty\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+    (_, prop) => `/* getProperty */ ${prop}`);
+
+  // setProperty('obj.prop', val)
+  line = line.replace(/setProperty\s*\(\s*['"]([^.'"]+)\.([^'"]+)['"]\s*,\s*/g,
+    (_, obj, prop) => `${obj}.${prop} = `);
+  // setProperty('prop', val)
+  line = line.replace(/setProperty\s*\(\s*['"]([^'"]+)['"]\s*,\s*/g,
+    (_, prop) => `/* setProperty */ ${prop} = `);
+
+  // getPropertyFromClass
+  line = line.replace(/getPropertyFromClass\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*\)/g,
+    (_, cls, prop) => {
+      // map known classes
+      const classMap = { 'flixel.FlxG': 'FlxG' };
+      const resolved = classMap[cls] || cls.split('.').pop();
+      return `${resolved}.${prop}`;
+    });
+
+  // makeLuaSprite / makeAnimatedLuaSprite
+  line = line.replace(/makeLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_, name, path, x, y) => {
+      addImp('import flixel.FlxSprite;');
+      return `var ${name}:FlxSprite = new FlxSprite(${x.trim()}, ${y.trim()}); ${name}.loadGraphic(Paths.image('${path}'))`;
+    });
+  line = line.replace(/makeAnimatedLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_, name, path, x, y) => {
+      addImp('import flixel.FlxSprite;');
+      return `var ${name}:FlxSprite = new FlxSprite(${x.trim()}, ${y.trim()}); ${name}.frames = Paths.getSparrowAtlas('${path}')`;
+    });
+
+  // addAnimationByPrefix
+  line = line.replace(/addAnimationByPrefix\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_, name, anim, prefix, fps, loop) => `${name}.animation.addByPrefix('${anim}', '${prefix}', ${fps.trim()}, ${loop.trim()})`);
+
+  // playAnim / objectPlayAnimation
+  line = line.replace(/(?:playAnim|objectPlayAnimation)\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*(?:,\s*([^)]+))?\s*\)/g,
+    (_, name, anim, force) => `${name}.animation.play('${anim}'${force !== undefined ? ', ' + force.trim() : ''})`);
+
+  // addLuaSprite(name, front)
+  line = line.replace(/addLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*(?:,\s*[^)]+)?\s*\)/g,
+    (_, name) => `add(${name})`);
+
+  // setScrollFactor
+  line = line.replace(/setScrollFactor\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_, name, sx, sy) => `${name}.scrollFactor.set(${sx.trim()}, ${sy.trim()})`);
+
+  // scaleObject
+  line = line.replace(/scaleObject\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_, name, sx, sy) => `${name}.scale.set(${sx.trim()}, ${sy.trim()})`);
+
+  // getRandomInt
+  line = line.replace(/getRandomInt\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_, mn, mx) => `FlxG.random.int(${mn.trim()}, ${mx.trim()})`);
+
+  // camZoom / camHUD tweens
+  line = line.replace(/\bcamZoomTween\b/g, '/* camZoomTween → FlxTween on camera */');
+
+  return line;
+}
+
+// ── Global variable substitutions ──
+function applyGlobalSubs(line) {
+  return line
+    .replace(/\bdownscroll\b/g,  'ClientPrefs.data.downScroll')
+    .replace(/\bmidscroll\b/g,   'ClientPrefs.data.middleScroll')
+    .replace(/\bghosting\b/g,    'ClientPrefs.data.ghostTapping')
+    .replace(/\bcurBeat\b/g,     'Conductor.instance.currentBeat')
+    .replace(/\bcurStep\b/g,     'Conductor.instance.currentStep')
+    .replace(/\bcurSection\b/g,  'Conductor.instance.currentSection')
+    .replace(/\bbpm\b/g,         'Conductor.instance.bpm')
+    .replace(/\bsongName\b/g,    'PlayState.instance.currentSong.id')
+    .replace(/\bisStoryMode\b/g, 'PlayState.isStoryMode')
+    .replace(/\bhealthGainMult\b/g, 'PlayState.instance.healthGain')
+    .replace(/\bhealthLossMult\b/g, 'PlayState.instance.healthLoss')
+    .replace(/\bplaybackRate\b/g,   'PlayState.instance.playbackRate');
+}
+
+// ── Operator / syntax transforms ──
+function applyOpSubs(line) {
+  // Strip inline Lua comments FIRST (preserve // already in place from prior pass)
+  line = line.replace(/(?<!:)--(.*)$/, (_, c) => `// ${c}`);
+  line = line
+    .replace(/~=/g, '!=')
+    .replace(/\bnot\s+/g, '!')
+    .replace(/\band\b/g, '&&')
+    .replace(/\bor\b/g, '||')
+    .replace(/\bnil\b/g, 'null')
+    .replace(/\.\./g, '+')
+    .replace(/\bmath\.floor\b/g, 'Math.floor')
+    .replace(/\bmath\.ceil\b/g,  'Math.ceil')
+    .replace(/\bmath\.abs\b/g,   'Math.abs')
+    .replace(/\bmath\.sqrt\b/g,  'Math.sqrt')
+    .replace(/\bmath\.sin\b/g,   'Math.sin')
+    .replace(/\bmath\.cos\b/g,   'Math.cos')
+    .replace(/\bmath\.max\b/g,   'Math.max')
+    .replace(/\bmath\.min\b/g,   'Math.min')
+    .replace(/\bmath\.random\b/g,'FlxG.random.float(0, 1)')
+    .replace(/\bmath\.huge\b/g,  'Math.POSITIVE_INFINITY')
+    .replace(/\btostring\s*\(/g, 'Std.string(')
+    .replace(/\btonumber\s*\(/g, 'Std.parseFloat(')
+    .replace(/\btype\s*\(/g,     '/* type */ Type.typeof(')
+    .replace(/\bipairs\s*\(/g,   '/* ipairs */ ')
+    .replace(/\bpairs\s*\(/g,    '/* pairs */ ')
+    .replace(/\btable\.insert\s*\(\s*(\w+)\s*,\s*/g, (_, t) => `${t}.push(`)
+    .replace(/\btable\.remove\s*\(\s*(\w+)\s*,\s*([^)]+)\s*\)/g, (_, t, i) => `${t}.splice(${i.trim()} - 1, 1)`)
+    .replace(/\btable\.concat\s*\(\s*(\w+)\s*(?:,\s*['"]([^'"]*)['"]\s*)?\)/g,
+      (_, t, sep) => `${t}.join('${sep || ''}')`);
+  return line;
+}
+
+// ── Full line transformer ──
+function transformLine(line, renames, extraImports) {
+  line = applyOpSubs(line);
+  line = applyApiSubs(line, extraImports);
+  line = applyGlobalSubs(line);
+  for (const [from, to] of Object.entries(renames)) {
+    line = line.replace(new RegExp(`\\b${from}\\b`, 'g'), to);
+  }
+  // local x = val  →  var x = val
+  line = line.replace(/^\s*local\s+(\w+)\s*=\s*(.+)$/, (_, n, v) => `var ${n} = ${v};`);
+  // local x        →  var x:Dynamic
+  line = line.replace(/^\s*local\s+(\w+)\s*$/, (_, n) => `var ${n}:Dynamic;`);
+  return line;
+}
+
+// ── Main transpiler ──
+function luaToHaxe(lua, className, scriptType) {
+  const extraImports  = new Set();
+  const classVarLines = [];
+  const methodLines   = [];
+
+  const lines = lua.split('\n');
+
+  let insideFunc      = false;
+  let funcRenames     = {};
+  let funcNeedSuper   = false;
+  let funcOrigName    = '';
+  let blockStack      = [];   // 'function' | 'if' | 'for' | 'while' | 'repeat' | 'do'
+  let depth           = 0;    // blocks-inside-function depth
+  let seenFunc        = false;
+  const warnings      = [];
+
+  function pad(d) { return '    '.repeat(d + 1); } // +1 = inside class body
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw     = lines[i];
+    const trimmed = raw.trim();
+
+    if (!trimmed) {
+      (insideFunc ? methodLines : classVarLines).push('');
+      continue;
+    }
+
+    // Full-line comment
+    if (trimmed.startsWith('--')) {
+      const c = '// ' + trimmed.slice(2).trim();
+      if (insideFunc) methodLines.push(pad(depth) + c);
+      else            classVarLines.push('  ' + c);
+      continue;
+    }
+
+    // ── Function definition ──
+    const funcMatch = trimmed.match(/^function\s+(\w+)\s*\(([^)]*)\)/);
+    if (funcMatch && !insideFunc) {
+      seenFunc = true;
+      const [, name, rawParams] = funcMatch;
+      insideFunc    = true;
+      depth         = 0;
+      blockStack    = ['function'];
+      funcOrigName  = name;
+
+      const mapping = FUNC_MAP[name];
+      if (mapping) {
+        funcRenames   = Object.assign({}, mapping.renames);
+        funcNeedSuper = mapping.needSuper;
+        methodLines.push('');
+        methodLines.push('  ' + mapping.sig);
+        methodLines.push('  {');
+        if (funcNeedSuper) methodLines.push(`    super.${name}(event);`);
+      } else {
+        funcRenames   = {};
+        funcNeedSuper = false;
+        const hParams = rawParams.split(',').map(p => p.trim()).filter(Boolean).map(p => `${p}:Dynamic`).join(', ');
+        warnings.push(`ℹ️ Unknown function <b>${name}</b> — kept as-is.`);
+        methodLines.push('');
+        methodLines.push(`  function ${name}(${hParams}):Void`);
+        methodLines.push('  {');
+      }
+      continue;
+    }
+
+    // ── Inside a function ──
+    if (insideFunc) {
+
+      // end — closes current block
+      if (trimmed === 'end') {
+        const top = blockStack[blockStack.length - 1];
+        if (top === 'function') {
+          insideFunc = false; blockStack = [];
+          methodLines.push('  }');
+        } else {
+          depth--; blockStack.pop();
+          methodLines.push(pad(depth) + '}');
+        }
+        continue;
+      }
+
+      // if ... then
+      if (/^if\s+[\s\S]+\s+then$/.test(trimmed)) {
+        const cond = transformLine(trimmed.slice(3, trimmed.lastIndexOf('then')).trim(), funcRenames, extraImports);
+        methodLines.push(pad(depth) + `if (${cond}) {`);
+        blockStack.push('if'); depth++;
+        continue;
+      }
+
+      // elseif ... then
+      if (/^elseif\s+[\s\S]+\s+then$/.test(trimmed)) {
+        depth--;
+        const cond = transformLine(trimmed.slice(7, trimmed.lastIndexOf('then')).trim(), funcRenames, extraImports);
+        methodLines.push(pad(depth) + `} else if (${cond}) {`);
+        depth++;
+        continue;
+      }
+
+      // else
+      if (trimmed === 'else') {
+        depth--;
+        methodLines.push(pad(depth) + '} else {');
+        depth++;
+        continue;
+      }
+
+      // for i = start, stop [,step] do
+      const forNum = trimmed.match(/^for\s+(\w+)\s*=\s*([^,]+)\s*,\s*([^,\s]+)(?:\s*,\s*(-?\w+))?\s+do$/);
+      if (forNum) {
+        const [, vn, startR, stopR, stepR] = forNum;
+        const start = startR.trim(), stop = stopR.trim();
+        const startN = parseInt(start), stopN = parseInt(stop);
+        const hStop = isNaN(stopN) ? `(${stop} + 1)` : `${stopN + 1}`;
+        if (stepR && stepR.trim() !== '1') {
+          // Haxe doesn't support step in for-range; emit a while
+          warnings.push(`⚠️ for-loop step <b>${stepR}</b> on line ${i+1} converted to while — check manually.`);
+          methodLines.push(pad(depth) + `var ${vn}:Int = ${start};`);
+          methodLines.push(pad(depth) + `while (${vn} <= ${stop}) {`);
+          blockStack.push('for'); depth++;
+          methodLines.push(pad(depth) + `${vn} += ${stepR.trim()};`);
+        } else {
+          methodLines.push(pad(depth) + `for (${vn} in ${start}...${hStop}) {`);
+          blockStack.push('for'); depth++;
+        }
+        continue;
+      }
+
+      // for k, v in pairs/ipairs
+      const forIn = trimmed.match(/^for\s+(.+)\s+in\s+(?:pairs|ipairs)\s*\(([^)]+)\)\s+do$/);
+      if (forIn) {
+        const vars = forIn[1].split(',').map(s=>s.trim());
+        const tbl  = forIn[2].trim();
+        const iterV = vars.length > 1 ? vars[1] : vars[0];
+        methodLines.push(pad(depth) + `for (${iterV} in ${tbl}) {`);
+        blockStack.push('for'); depth++;
+        continue;
+      }
+
+      // while ... do
+      const whileM = trimmed.match(/^while\s+(.+)\s+do$/);
+      if (whileM) {
+        const cond = transformLine(whileM[1], funcRenames, extraImports);
+        methodLines.push(pad(depth) + `while (${cond}) {`);
+        blockStack.push('while'); depth++;
+        continue;
+      }
+
+      // repeat
+      if (trimmed === 'repeat') {
+        methodLines.push(pad(depth) + 'do {');
+        blockStack.push('repeat'); depth++;
+        continue;
+      }
+
+      // until cond
+      if (trimmed.startsWith('until ') && blockStack[blockStack.length-1] === 'repeat') {
+        depth--; blockStack.pop();
+        const cond = transformLine(trimmed.slice(6), funcRenames, extraImports);
+        methodLines.push(pad(depth) + `} while (!(${cond}));`);
+        continue;
+      }
+
+      // standalone do block
+      if (trimmed === 'do') {
+        methodLines.push(pad(depth) + '{');
+        blockStack.push('do'); depth++;
+        continue;
+      }
+
+      // return
+      if (trimmed.startsWith('return')) {
+        const val = trimmed.slice(6).trim();
+        let conv = val ? transformLine(val, funcRenames, extraImports) : '';
+        methodLines.push(pad(depth) + (conv ? `return ${conv};` : 'return;'));
+        continue;
+      }
+
+      // Regular statement
+      let conv = transformLine(trimmed, funcRenames, extraImports);
+      // Add semicolon if missing
+      const t2 = conv.trim();
+      if (t2 && !t2.endsWith(';') && !t2.endsWith('{') && !t2.endsWith('}')
+          && !t2.startsWith('//') && !t2.startsWith('/*') && !t2.startsWith('*')) {
+        conv = conv.trimEnd() + ';';
+      }
+      methodLines.push(pad(depth) + conv);
+      continue;
+    }
+
+    // ── Top-level (outside function) ──
+    // local / top-level vars → class fields
+    const localM = trimmed.match(/^local\s+(\w+)(?:\s*=\s*(.+))?$/);
+    if (localM) {
+      const [, n, v] = localM;
+      if (v !== undefined) {
+        const conv = transformLine(v.trim(), {}, extraImports);
+        classVarLines.push(`  var ${n} = ${applyOpSubs(conv)};`);
+      } else {
+        classVarLines.push(`  var ${n}:Dynamic;`);
+      }
+      continue;
+    }
+
+    // Top-level assignment
+    if (!seenFunc) {
+      const assignM = trimmed.match(/^(\w+)\s*=\s*(.+)$/);
+      if (assignM) {
+        const conv = transformLine(assignM[2].trim(), {}, extraImports);
+        classVarLines.push(`  var ${assignM[1]} = ${conv};`);
+        continue;
+      }
+    }
+
+    // Anything else at top level
+    if (trimmed && !trimmed.startsWith('--')) {
+      classVarLines.push(`  // ${trimmed}`);
+    }
+  }
+
+  // ── Assemble class ──
+  const baseImports  = TYPE_IMPORTS[scriptType] || TYPE_IMPORTS.Module;
+  const allImports   = [...new Set([...baseImports, ...extraImports])].sort();
+  const ext          = TYPE_EXTENDS[scriptType] || 'Module';
+  const superArg     = scriptType === 'Module' || scriptType === 'SongModule'
+                       ? `"${className}"` : '';
+
+  const out = [
+    allImports.join('\n'),
+    '',
+    `class ${className} extends ${ext}`,
+    '{',
+    ...classVarLines,
+    '',
+    '  public function new()',
+    '  {',
+    `    super(${superArg});`,
+    '  }',
+    ...methodLines,
+    '}',
+    '',
+  ].join('\n');
+
+  return { code: out, warnings };
+}
+
+// ── Entry point ──
+function convertScript() {
+  if (!scriptLuaText) { toast('Load a Lua script first!', false); return; }
+
+  const className  = document.getElementById('scriptClassName').value.trim() || 'MyModule';
+  const scriptType = document.querySelector('#scriptTypeChips .render-chip.active').dataset.val;
+
+  const { code, warnings } = luaToHaxe(scriptLuaText, className, scriptType);
+
+  document.getElementById('scriptOut').value       = code;
+  document.getElementById('scriptOutLabel').textContent = className + '.hx';
+  document.getElementById('dlScript').disabled     = false;
+
+  if (warnings.length) showWarn('scriptWarn', warnings.join('<br>'));
+  else                  showWarn('scriptWarn', '');
+
+  const funcCount = (scriptLuaText.match(/^function\s+\w+/gm) || []).length;
+  toast(`Transpiled! (${funcCount} function${funcCount !== 1 ? 's' : ''})`);
 }
 </script>
 </body>
