@@ -333,6 +333,15 @@
       </div>
 
       <div class="controls-row">
+        <label class="field-label">GF</label>
+        <input type="text" id="gfInput" placeholder="auto-detect" style="width:160px;" title="Overrides song.gfVersion / song.player3">
+        <label class="field-label" style="margin-left:8px;">Album</label>
+        <input type="text" id="albumInput" placeholder="(optional)" style="width:140px;">
+        <label class="field-label" style="margin-left:8px;">Stage</label>
+        <input type="text" id="stageInput" placeholder="auto-detect" style="width:150px;">
+      </div>
+
+      <div class="controls-row">
         <button class="btn btn-primary" onclick="convertChart()">▶ CONVERT CHART</button>
       </div>
 
@@ -626,22 +635,37 @@ function convertChart() {
     notes: { [diff]: notes }
   };
 
+  // Resolve optional user overrides
+  const gfOverride    = document.getElementById('gfInput').value.trim();
+  const albumOverride = document.getElementById('albumInput').value.trim();
+  const stageOverride = document.getElementById('stageInput').value.trim();
+
+  const player   = song.player1 ?? 'bf';
+  const opponent = song.player2 ?? 'dad';
+  const gf       = gfOverride || song.gfVersion || song.player3 || 'gf';
+  const stage    = stageOverride || song.stage || 'mainStage';
+
   const metadata = {
-    version: '2.2.4',
-    songName: song.song ?? 'Unknown',
-    artist: artist,
-    charter: charter,
+    version:     '2.2.4',
+    songName:    song.song ?? 'Unknown',
+    artist:      artist,
+    charter:     charter,
+    offsets:     {},
     playData: {
       difficulties: [diff],
       characters: {
-        player:         song.player1 ?? 'bf',
-        opponent:       song.player2 ?? 'dad',
-        opponentVocals: [song.player2 ?? 'dad'],
-        playerVocals:   [song.player1 ?? 'bf']
+        player:         player,
+        girlfriend:     gf,
+        opponent:       opponent,
+        opponentVocals: [opponent],
+        playerVocals:   [player]
       },
-      stage: song.stage ?? 'mainStage',
-      noteStyle: 'funkin'
+      stage:       stage,
+      noteStyle:   'funkin',
+      ratings:     { [diff]: 0 },
+      ...(albumOverride ? { album: albumOverride } : {})
     },
+    generatedBy: 'FNF Converter · Brenninho-Stuff',
     timeChanges: timeChanges
   };
 
