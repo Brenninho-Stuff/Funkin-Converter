@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Converter VSlice Separado</title>
+<title>FNF Converter Ultimate</title>
 
 <style>
 body {
@@ -28,9 +28,11 @@ button, select, input {
 </head>
 <body>
 
-<h1>🎵 Psych → VSlice (Separado)</h1>
+<h1>🔥 FNF Converter Ultimate</h1>
 
-<input type="file" id="fileInput" accept=".json">
+<!-- CHART -->
+<h2>🎵 Chart Converter</h2>
+<input type="file" id="chartInput" accept=".json">
 
 <br>
 
@@ -41,21 +43,35 @@ button, select, input {
 </select>
 
 <br>
-<button onclick="convert()">Converter</button>
+<button onclick="convertChart()">Converter Chart</button>
 
-<h2>📦 Chart</h2>
+<h3>📦 Chart</h3>
 <textarea id="chartOut"></textarea>
 <button onclick="downloadChart()">Baixar Chart</button>
 
-<h2>📄 Metadata</h2>
+<h3>📄 Metadata</h3>
 <textarea id="metaOut"></textarea>
 <button onclick="downloadMeta()">Baixar Metadata</button>
 
+<hr>
+
+<!-- CHARACTER -->
+<h2>🎭 Character Converter</h2>
+<input type="file" id="charInput" accept=".json">
+
+<br>
+<button onclick="convertCharacter()">Converter Character</button>
+
+<textarea id="charOut"></textarea>
+<button onclick="downloadChar()">Baixar Character</button>
+
 <script>
+
+// ================= CHART =================
+
 let chartData = null;
 
-// carregar arquivo
-document.getElementById("fileInput").addEventListener("change", e => {
+document.getElementById("chartInput").addEventListener("change", e => {
     const file = e.target.files[0];
     const reader = new FileReader();
 
@@ -67,7 +83,7 @@ document.getElementById("fileInput").addEventListener("change", e => {
     reader.readAsText(file);
 });
 
-// converter eventos
+// EVENTOS
 function convertEvents(psychEvents) {
     let events = [];
     if (!psychEvents) return events;
@@ -123,8 +139,8 @@ function convertEvents(psychEvents) {
     return events;
 }
 
-// converter principal
-function convert() {
+// CONVERTER CHART
+function convertChart() {
     if (!chartData) return alert("Carregue um chart!");
 
     let song = chartData.song || chartData;
@@ -153,7 +169,6 @@ function convert() {
 
     let events = convertEvents(song.events || chartData.events);
 
-    // 📦 CHART (SEM METADATA)
     let chart = {
         version: "2.0.0",
         scrollSpeed: {
@@ -165,7 +180,6 @@ function convert() {
         }
     };
 
-    // 📄 METADATA (SEPARADO)
     let metadata = {
         version: "2.2.4",
         songName: song.song,
@@ -201,7 +215,7 @@ function convert() {
         JSON.stringify(metadata, null, 2);
 }
 
-// downloads
+// DOWNLOADS
 function downloadChart() {
     let blob = new Blob(
         [document.getElementById("chartOut").value],
@@ -225,6 +239,70 @@ function downloadMeta() {
     a.download = "metadata.json";
     a.click();
 }
+
+// ================= CHARACTER =================
+
+let charData = null;
+
+document.getElementById("charInput").addEventListener("change", e => {
+    const file = e.target.files[0];
+    const reader = new FileReader();
+
+    reader.onload = () => {
+        charData = JSON.parse(reader.result);
+        alert("Character carregado!");
+    };
+
+    reader.readAsText(file);
+});
+
+function convertCharacter() {
+    if (!charData) return alert("Carregue um character!");
+
+    let anims = [];
+
+    charData.animations.forEach(a => {
+        let anim = {
+            name: a.anim,
+            prefix: a.name
+        };
+
+        if (a.offsets) anim.offsets = a.offsets;
+        if (a.loop) anim.looped = true;
+
+        anims.push(anim);
+    });
+
+    let result = {
+        version: "1.0.0",
+        name: charData.healthicon || "character",
+        renderType: "multianimateatlas",
+
+        assetPath: "shared:" + charData.image,
+        flipX: charData.flip_x || false,
+
+        offsets: charData.position || [0,0],
+        cameraOffsets: charData.camera_position || [0,0],
+
+        animations: anims
+    };
+
+    document.getElementById("charOut").value =
+        JSON.stringify(result, null, 2);
+}
+
+function downloadChar() {
+    let text = document.getElementById("charOut").value;
+    if (!text) return alert("Nada!");
+
+    let blob = new Blob([text], {type:"application/json"});
+    let a = document.createElement("a");
+
+    a.href = URL.createObjectURL(blob);
+    a.download = "character.json";
+    a.click();
+}
+
 </script>
 
 </body>
