@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Converter Mobile + PC</title>
+<title>Converter VSlice Separado</title>
 
 <style>
 body {
@@ -12,32 +12,23 @@ body {
     text-align:center;
 }
 
-#drop {
-    border:2px dashed #555;
-    padding:30px;
-    margin:20px;
-}
-
 textarea {
     width:90%;
-    height:200px;
+    height:180px;
     background:#111;
     color:#0f0;
     margin:10px;
 }
 
-select, button, input {
+button, select, input {
     padding:10px;
     margin:10px;
-    font-size:16px;
 }
 </style>
 </head>
 <body>
 
-<h1>🎵 Psych → VSlice (Mobile Ready)</h1>
-
-<div id="drop">Arraste ou selecione um chart</div>
+<h1>🎵 Psych → VSlice (Separado)</h1>
 
 <input type="file" id="fileInput" accept=".json">
 
@@ -51,47 +42,32 @@ select, button, input {
 
 <br>
 <button onclick="convert()">Converter</button>
-<button onclick="download()">Baixar</button>
 
-<textarea id="output"></textarea>
+<h2>📦 Chart</h2>
+<textarea id="chartOut"></textarea>
+<button onclick="downloadChart()">Baixar Chart</button>
+
+<h2>📄 Metadata</h2>
+<textarea id="metaOut"></textarea>
+<button onclick="downloadMeta()">Baixar Metadata</button>
 
 <script>
 let chartData = null;
 
-// MOBILE INPUT
-document.getElementById("fileInput").addEventListener("change", function(e) {
+// carregar arquivo
+document.getElementById("fileInput").addEventListener("change", e => {
     const file = e.target.files[0];
-    readFile(file);
-});
-
-// DRAG PC
-const drop = document.getElementById("drop");
-
-drop.ondragover = e => e.preventDefault();
-
-drop.ondrop = e => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    readFile(file);
-};
-
-// LEITURA UNIFICADA
-function readFile(file) {
     const reader = new FileReader();
 
     reader.onload = () => {
-        try {
-            chartData = JSON.parse(reader.result);
-            alert("Chart carregado com sucesso!");
-        } catch(err) {
-            alert("Erro ao ler JSON!");
-        }
+        chartData = JSON.parse(reader.result);
+        alert("Chart carregado!");
     };
 
     reader.readAsText(file);
-}
+});
 
-// EVENTOS
+// converter eventos
 function convertEvents(psychEvents) {
     let events = [];
     if (!psychEvents) return events;
@@ -103,6 +79,7 @@ function convertEvents(psychEvents) {
         let v2 = ev[3];
 
         switch(name) {
+
             case "Change Camera Focus":
                 events.push({
                     t: time,
@@ -146,7 +123,7 @@ function convertEvents(psychEvents) {
     return events;
 }
 
-// CONVERTER
+// converter principal
 function convert() {
     if (!chartData) return alert("Carregue um chart!");
 
@@ -176,9 +153,21 @@ function convert() {
 
     let events = convertEvents(song.events || chartData.events);
 
-    let finalJSON = {
+    // 📦 CHART (SEM METADATA)
+    let chart = {
         version: "2.0.0",
+        scrollSpeed: {
+            [diff]: song.speed || 1
+        },
+        events: events,
+        notes: {
+            [diff]: notes
+        }
+    };
 
+    // 📄 METADATA (SEPARADO)
+    let metadata = {
+        version: "2.2.4",
         songName: song.song,
         artist: "Unknown",
         charter: "Converted Tool",
@@ -195,38 +184,45 @@ function convert() {
             noteStyle: "funkin"
         },
 
-        timeChanges: [{
-            t: 0,
-            b: 0,
-            bpm: song.bpm,
-            bt: [4,4,4,4]
-        }],
-
-        scrollSpeed: {
-            [diff]: song.speed || 1
-        },
-
-        events: events,
-
-        notes: {
-            [diff]: notes
-        }
+        timeChanges: [
+            {
+                t: 0,
+                b: 0,
+                bpm: song.bpm,
+                bt: [4,4,4,4]
+            }
+        ]
     };
 
-    document.getElementById("output").value =
-        JSON.stringify(finalJSON, null, 2);
+    document.getElementById("chartOut").value =
+        JSON.stringify(chart, null, 2);
+
+    document.getElementById("metaOut").value =
+        JSON.stringify(metadata, null, 2);
 }
 
-// DOWNLOAD
-function download() {
-    let text = document.getElementById("output").value;
-    if (!text) return alert("Nada para baixar!");
+// downloads
+function downloadChart() {
+    let blob = new Blob(
+        [document.getElementById("chartOut").value],
+        {type:"application/json"}
+    );
 
-    let blob = new Blob([text], {type:"application/json"});
     let a = document.createElement("a");
-
     a.href = URL.createObjectURL(blob);
-    a.download = "vslice_mobile.json";
+    a.download = "chart.json";
+    a.click();
+}
+
+function downloadMeta() {
+    let blob = new Blob(
+        [document.getElementById("metaOut").value],
+        {type:"application/json"}
+    );
+
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "metadata.json";
     a.click();
 }
 </script>
