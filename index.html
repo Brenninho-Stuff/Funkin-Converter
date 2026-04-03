@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Converter COMPLETO</title>
+<title>Converter Mobile + PC</title>
 
 <style>
 body {
@@ -14,7 +14,7 @@ body {
 
 #drop {
     border:2px dashed #555;
-    padding:40px;
+    padding:30px;
     margin:20px;
 }
 
@@ -26,17 +26,22 @@ textarea {
     margin:10px;
 }
 
-select, button {
+select, button, input {
     padding:10px;
     margin:10px;
+    font-size:16px;
 }
 </style>
 </head>
 <body>
 
-<h1>🔥 Psych → VSlice (FULL ENGINE)</h1>
+<h1>🎵 Psych → VSlice (Mobile Ready)</h1>
 
-<div id="drop">Arraste o chart aqui</div>
+<div id="drop">Arraste ou selecione um chart</div>
+
+<input type="file" id="fileInput" accept=".json">
+
+<br>
 
 <select id="diff">
 <option value="easy">Easy</option>
@@ -53,6 +58,13 @@ select, button {
 <script>
 let chartData = null;
 
+// MOBILE INPUT
+document.getElementById("fileInput").addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    readFile(file);
+});
+
+// DRAG PC
 const drop = document.getElementById("drop");
 
 drop.ondragover = e => e.preventDefault();
@@ -60,19 +72,28 @@ drop.ondragover = e => e.preventDefault();
 drop.ondrop = e => {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
+    readFile(file);
+};
+
+// LEITURA UNIFICADA
+function readFile(file) {
     const reader = new FileReader();
 
     reader.onload = () => {
-        chartData = JSON.parse(reader.result);
-        alert("Chart carregado!");
+        try {
+            chartData = JSON.parse(reader.result);
+            alert("Chart carregado com sucesso!");
+        } catch(err) {
+            alert("Erro ao ler JSON!");
+        }
     };
 
     reader.readAsText(file);
-};
+}
 
+// EVENTOS
 function convertEvents(psychEvents) {
     let events = [];
-
     if (!psychEvents) return events;
 
     psychEvents.forEach(ev => {
@@ -81,9 +102,7 @@ function convertEvents(psychEvents) {
         let v1 = ev[2];
         let v2 = ev[3];
 
-        // MAPEAMENTO REAL
         switch(name) {
-
             case "Change Camera Focus":
                 events.push({
                     t: time,
@@ -116,14 +135,10 @@ function convertEvents(psychEvents) {
             break;
 
             default:
-                // fallback (mantém evento bruto)
                 events.push({
                     t: time,
                     e: name,
-                    v: {
-                        value1: v1,
-                        value2: v2
-                    }
+                    v: { value1: v1, value2: v2 }
                 });
         }
     });
@@ -131,6 +146,7 @@ function convertEvents(psychEvents) {
     return events;
 }
 
+// CONVERTER
 function convert() {
     if (!chartData) return alert("Carregue um chart!");
 
@@ -158,13 +174,11 @@ function convert() {
 
     notes.sort((a,b)=>a.t-b.t);
 
-    // EVENTOS (pega do chart)
     let events = convertEvents(song.events || chartData.events);
 
     let finalJSON = {
         version: "2.0.0",
 
-        // metadata
         songName: song.song,
         artist: "Unknown",
         charter: "Converted Tool",
@@ -203,15 +217,16 @@ function convert() {
         JSON.stringify(finalJSON, null, 2);
 }
 
+// DOWNLOAD
 function download() {
     let text = document.getElementById("output").value;
-    if (!text) return alert("Nada!");
+    if (!text) return alert("Nada para baixar!");
 
     let blob = new Blob([text], {type:"application/json"});
     let a = document.createElement("a");
 
     a.href = URL.createObjectURL(blob);
-    a.download = "vslice_full.json";
+    a.download = "vslice_mobile.json";
     a.click();
 }
 </script>
