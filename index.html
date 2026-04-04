@@ -6,1605 +6,1435 @@
 <title>FNF Converter Ultimate</title>
 <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg:       #060610;
-    --surface:  #0d0d22;
-    --border:   #1a1a3a;
-    --neon-m:   #ff2d78;
-    --neon-b:   #00f0ff;
-    --neon-g:   #39ff14;
-    --neon-y:   #ffe600;
-    --text:     #e8e8ff;
-    --muted:    #5a5a8a;
-    --glow-m:   0 0 8px #ff2d78, 0 0 24px #ff2d7855;
-    --glow-b:   0 0 8px #00f0ff, 0 0 24px #00f0ff55;
-    --glow-g:   0 0 8px #39ff14, 0 0 24px #39ff1455;
-  }
+:root{
+  --bg:#060610;--surface:#0d0d22;--border:#1a1a3a;
+  --m:#ff2d78;--b:#00f0ff;--g:#39ff14;--y:#ffe600;
+  --text:#e8e8ff;--muted:#5a5a8a;
+  --gm:0 0 8px #ff2d78,0 0 24px #ff2d7855;
+  --gb:0 0 8px #00f0ff,0 0 24px #00f0ff55;
+  --gg:0 0 8px #39ff14,0 0 24px #39ff1455;
+  --gy:0 0 8px #ffe600,0 0 24px #ffe60055;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;min-height:100vh;overflow-x:hidden;}
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* ── Background ── */
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(0,240,255,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,240,255,.04) 1px,transparent 1px);
+  background-size:40px 40px;animation:gridScroll 20s linear infinite;}
+@keyframes gridScroll{to{background-position:0 40px;}}
+.scanlines{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 3px,rgba(0,0,0,.18) 3px,rgba(0,0,0,.18) 4px);}
+.nb{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.nb-n{position:absolute;top:-60px;width:28px;height:22px;border-radius:4px;opacity:.13;
+  animation:nfall linear infinite;font-size:14px;line-height:22px;text-align:center;color:#000;font-weight:bold;}
+@keyframes nfall{to{transform:translateY(110vh) rotate(15deg);}}
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Share Tech Mono', monospace;
-    min-height: 100vh;
-    overflow-x: hidden;
-    position: relative;
-  }
+/* ── Wrapper ── */
+.wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:24px 20px 60px;}
 
-  /* ── Animated background ── */
-  .bg-grid {
-    position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background-image:
-      linear-gradient(rgba(0,240,255,.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,240,255,.04) 1px, transparent 1px);
-    background-size: 40px 40px;
-    animation: gridScroll 20s linear infinite;
-  }
-  @keyframes gridScroll { to { background-position: 0 40px; } }
+/* ── Header ── */
+header{text-align:center;padding:36px 0 28px;}
+.logo{font-family:'VT323',monospace;font-size:clamp(2.6rem,7vw,4.8rem);letter-spacing:.05em;
+  background:linear-gradient(90deg,var(--m),var(--b),var(--m));background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:shimmer 4s linear infinite;filter:drop-shadow(0 0 12px #ff2d7888);}
+@keyframes shimmer{to{background-position:200% center;}}
+.logo-sub{font-size:.75rem;color:var(--muted);letter-spacing:.28em;text-transform:uppercase;margin-top:6px;}
 
-  .scanlines {
-    position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background: repeating-linear-gradient(
-      to bottom,
-      transparent 0px, transparent 3px,
-      rgba(0,0,0,.18) 3px, rgba(0,0,0,.18) 4px
-    );
-  }
+/* ── Tab group ── */
+.tab-group{margin-bottom:32px;}
+.tab-group-label{font-size:.62rem;color:var(--muted);letter-spacing:.25em;text-transform:uppercase;
+  padding:0 4px 6px;border-bottom:1px solid var(--border);margin-bottom:2px;}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--border);}
+.tab-btn{background:none;border:none;cursor:pointer;font-family:'VT323',monospace;font-size:1.3rem;
+  color:var(--muted);padding:9px 18px 11px;letter-spacing:.08em;position:relative;transition:color .2s;}
+.tab-btn::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;
+  transform:scaleX(0);transition:transform .22s cubic-bezier(.4,0,.2,1);}
+.tab-btn.active{color:var(--m);}
+.tab-btn.active::after{transform:scaleX(1);background:var(--m);box-shadow:var(--gm);}
+.tab-btn.gen.active{color:var(--b);}
+.tab-btn.gen.active::after{background:var(--b);box-shadow:var(--gb);}
+.tab-btn:hover:not(.active){color:var(--text);}
+.tab-panel{display:none;animation:fadeUp .28s ease;}
+.tab-panel.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 
-  /* falling notes */
-  .notes-bg {
-    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-  }
-  .note {
-    position: absolute; top: -60px; width: 28px; height: 22px;
-    border-radius: 4px; opacity: .13;
-    animation: noteFall linear infinite;
-  }
-  @keyframes noteFall { to { transform: translateY(110vh) rotate(15deg); } }
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:24px;margin-bottom:20px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.card.cm::before{background:linear-gradient(90deg,var(--m),transparent);}
+.card.cb::before{background:linear-gradient(90deg,var(--b),transparent);}
+.card.cg::before{background:linear-gradient(90deg,var(--g),transparent);}
+.card.cy::before{background:linear-gradient(90deg,var(--y),transparent);}
+.ctitle{font-family:'VT323',monospace;font-size:1.4rem;letter-spacing:.1em;
+  margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.badge{font-size:.6rem;padding:2px 8px;border-radius:20px;letter-spacing:.14em;border:1px solid;
+  font-family:'Share Tech Mono',monospace;}
+.br{border-color:var(--m);color:var(--m);}
+.bo{border-color:var(--muted);color:var(--muted);}
 
-  /* ── Layout ── */
-  .wrapper {
-    position: relative; z-index: 1;
-    max-width: 860px; margin: 0 auto;
-    padding: 24px 20px 60px;
-  }
+/* ── Drop zone ── */
+.drop{border:2px dashed var(--border);border-radius:6px;padding:26px;text-align:center;
+  cursor:pointer;transition:border-color .2s,background .2s;position:relative;}
+.drop:hover,.drop.over{border-color:var(--b);background:rgba(0,240,255,.04);}
+.drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.di{font-size:1.8rem;margin-bottom:6px;}
+.dl{font-size:.78rem;color:var(--muted);}
+.dloaded{color:var(--g);font-size:.82rem;margin-top:6px;}
 
-  /* ── Header ── */
-  header {
-    text-align: center; padding: 36px 0 28px;
-  }
-  .logo {
-    font-family: 'VT323', monospace;
-    font-size: clamp(2.8rem, 8vw, 5rem);
-    letter-spacing: .05em;
-    background: linear-gradient(90deg, var(--neon-m), var(--neon-b), var(--neon-m));
-    background-size: 200% auto;
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: shimmer 4s linear infinite;
-    filter: drop-shadow(0 0 12px #ff2d7888);
-  }
-  @keyframes shimmer { to { background-position: 200% center; } }
-  .logo-sub {
-    font-size: .78rem; color: var(--muted); letter-spacing: .3em;
-    text-transform: uppercase; margin-top: 6px;
-  }
+/* ── Controls ── */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:13px 0;}
+.fl{font-size:.72rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-right:3px;}
+input[type=text],select{background:var(--bg);border:1px solid var(--border);color:var(--text);
+  font-family:'Share Tech Mono',monospace;font-size:.83rem;padding:7px 11px;border-radius:4px;
+  appearance:none;outline:none;transition:border-color .2s;}
+input[type=text]:focus,select:focus{border-color:var(--b);box-shadow:0 0 0 2px rgba(0,240,255,.12);}
 
-  /* ── Tabs ── */
-  .tabs {
-    display: flex; gap: 4px; margin-bottom: 24px;
-    border-bottom: 1px solid var(--border);
-  }
-  .tab-btn {
-    background: none; border: none; cursor: pointer;
-    font-family: 'VT323', monospace; font-size: 1.35rem;
-    color: var(--muted); padding: 10px 22px 12px;
-    letter-spacing: .08em;
-    position: relative; transition: color .2s;
-  }
-  .tab-btn::after {
-    content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px;
-    background: var(--neon-m); transform: scaleX(0);
-    transition: transform .25s cubic-bezier(.4,0,.2,1);
-    box-shadow: var(--glow-m);
-  }
-  .tab-btn.active { color: var(--neon-m); }
-  .tab-btn.active::after { transform: scaleX(1); }
-  .tab-btn:hover:not(.active) { color: var(--text); }
+/* ── Buttons ── */
+.btn{font-family:'VT323',monospace;font-size:1.05rem;letter-spacing:.1em;padding:7px 18px;
+  border:none;border-radius:4px;cursor:pointer;transition:filter .15s,transform .1s;
+  display:inline-flex;align-items:center;gap:5px;}
+.btn:active{transform:scale(.97);}
+.bp{background:var(--m);color:#000;box-shadow:var(--gm);}
+.bp:hover{filter:brightness(1.15);}
+.bp.gen{background:var(--b);color:#000;box-shadow:var(--gb);}
+.bp.gen:hover{filter:brightness(1.12);}
+.bdl{background:transparent;color:var(--g);border:1px solid var(--g);box-shadow:var(--gg);font-size:.88rem;padding:5px 13px;}
+.bdl:hover{background:rgba(57,255,20,.08);}
+.bdl:disabled{opacity:.3;cursor:not-allowed;pointer-events:none;}
+.bcp{background:transparent;color:var(--b);border:1px solid var(--b);box-shadow:var(--gb);font-size:.88rem;padding:5px 11px;}
+.bcp:hover{background:rgba(0,240,255,.08);}
 
-  .tab-panel { display: none; animation: fadeUp .3s ease; }
-  .tab-panel.active { display: block; }
-  @keyframes fadeUp {
-    from { opacity:0; transform:translateY(10px); }
-    to   { opacity:1; transform:translateY(0); }
-  }
+/* ── Pills & Chips ── */
+.pills{display:flex;gap:6px;flex-wrap:wrap;}
+.pill{font-family:'VT323',monospace;font-size:.95rem;letter-spacing:.08em;padding:5px 15px;
+  border:1px solid var(--border);border-radius:20px;cursor:pointer;background:none;color:var(--muted);transition:all .15s;}
+.pill[data-v=easy].on  {border-color:var(--g);color:var(--g);box-shadow:var(--gg);}
+.pill[data-v=normal].on{border-color:var(--y);color:var(--y);box-shadow:var(--gy);}
+.pill[data-v=hard].on  {border-color:var(--m);color:var(--m);box-shadow:var(--gm);}
+.chips{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{font-family:'VT323',monospace;font-size:.95rem;padding:5px 13px;border:1px solid var(--border);
+  border-radius:4px;cursor:pointer;background:none;color:var(--muted);transition:all .15s;}
+.chip.on{border-color:var(--b);color:var(--b);box-shadow:var(--gb);}
 
-  /* ── Cards ── */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px; padding: 24px;
-    margin-bottom: 20px;
-    position: relative; overflow: hidden;
-  }
-  .card::before {
-    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  }
-  .card.accent-m::before { background: linear-gradient(90deg, var(--neon-m), transparent); }
-  .card.accent-b::before { background: linear-gradient(90deg, var(--neon-b), transparent); }
-  .card.accent-g::before { background: linear-gradient(90deg, var(--neon-g), transparent); }
+/* ── Hook checkboxes ── */
+.hook-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:12px 0;}
+.hook-item{display:flex;align-items:center;gap:8px;padding:8px 12px;
+  background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:4px;cursor:pointer;
+  transition:border-color .15s,background .15s;}
+.hook-item:hover{border-color:var(--b);background:rgba(0,240,255,.04);}
+.hook-item input[type=checkbox]{accent-color:var(--b);width:14px;height:14px;cursor:pointer;}
+.hook-item .hook-label{font-size:.8rem;color:var(--muted);transition:color .15s;}
+.hook-item:has(input:checked){border-color:var(--b);background:rgba(0,240,255,.06);}
+.hook-item:has(input:checked) .hook-label{color:var(--b);}
+.hook-section{margin-bottom:14px;}
+.hook-section-title{font-size:.65rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-bottom:6px;}
+.hook-actions{display:flex;gap:8px;margin-bottom:10px;}
+.hook-btn{font-size:.7rem;background:none;border:1px solid var(--border);color:var(--muted);
+  padding:3px 10px;border-radius:3px;cursor:pointer;font-family:'Share Tech Mono',monospace;
+  transition:border-color .15s,color .15s;}
+.hook-btn:hover{border-color:var(--b);color:var(--b);}
 
-  .card-title {
-    font-family: 'VT323', monospace; font-size: 1.4rem;
-    letter-spacing: .1em; margin-bottom: 16px;
-    display: flex; align-items: center; gap: 10px;
-  }
-  .card-title .icon { font-size: 1.2rem; }
+/* ── Output ── */
+.olabel{font-size:.68rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-bottom:5px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;}
+.oact{display:flex;gap:5px;}
+textarea{width:100%;height:160px;background:#080816;color:#7fffb0;border:1px solid var(--border);
+  border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:.77rem;
+  padding:11px;resize:vertical;outline:none;transition:border-color .2s;}
+textarea:focus{border-color:var(--b);}
+textarea.hx{color:#a0c8ff;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;}
+@media(max-width:560px){.g2{grid-template-columns:1fr;}}
 
-  /* ── Drop zone ── */
-  .drop-zone {
-    border: 2px dashed var(--border);
-    border-radius: 6px; padding: 28px;
-    text-align: center; cursor: pointer;
-    transition: border-color .2s, background .2s;
-    position: relative;
-  }
-  .drop-zone:hover, .drop-zone.drag-over {
-    border-color: var(--neon-b);
-    background: rgba(0,240,255,.04);
-    box-shadow: inset 0 0 20px rgba(0,240,255,.05);
-  }
-  .drop-zone input[type=file] {
-    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
-  }
-  .drop-icon { font-size: 2rem; margin-bottom: 8px; }
-  .drop-label { font-size: .8rem; color: var(--muted); }
-  .drop-loaded { color: var(--neon-g); font-size: .85rem; margin-top: 8px; }
+/* ── Info/Warn boxes ── */
+.box{border-radius:4px;padding:10px 14px;font-size:.76rem;margin-top:12px;line-height:1.7;display:none;}
+.box.on{display:block;}
+.bxi{background:rgba(0,240,255,.05);border:1px solid rgba(0,240,255,.25);color:#00f0ffaa;}
+.bxw{background:rgba(255,230,0,.06);border:1px solid rgba(255,230,0,.25);color:#ffe600cc;}
+.bxe{background:rgba(255,45,120,.05);border:1px solid rgba(255,45,120,.25);color:#ff2d78aa;}
+code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:3px;font-size:.84em;}
 
-  /* ── Controls row ── */
-  .controls-row {
-    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-    margin: 14px 0;
-  }
+/* ── Stats strip ── */
+.stats{font-size:.7rem;color:var(--muted);margin-top:10px;letter-spacing:.1em;
+  display:flex;gap:14px;flex-wrap:wrap;}
+.stats b{color:var(--b);}
 
-  label.field-label {
-    font-size: .75rem; color: var(--muted); letter-spacing: .12em;
-    text-transform: uppercase; margin-right: 4px;
-  }
+/* ── Toast ── */
+#toast{
+  position:fixed;bottom:28px;left:50%;
+  transform:translateX(-50%) translateY(100px);
+  background:var(--surface);border:1px solid var(--g);color:var(--g);
+  font-family:'Share Tech Mono',monospace;font-size:.84rem;
+  padding:10px 22px;border-radius:4px;box-shadow:var(--gg);
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+  z-index:1000;pointer-events:none;white-space:nowrap;
+}
+#toast.show{transform:translateX(-50%) translateY(0);}
 
-  select, input[type=text] {
-    background: var(--bg); border: 1px solid var(--border);
-    color: var(--text); font-family: 'Share Tech Mono', monospace;
-    font-size: .85rem; padding: 7px 12px; border-radius: 4px;
-    appearance: none; outline: none; transition: border-color .2s;
-  }
-  select:focus, input[type=text]:focus {
-    border-color: var(--neon-b); box-shadow: 0 0 0 2px rgba(0,240,255,.12);
-  }
-
-  /* ── Buttons ── */
-  .btn {
-    font-family: 'VT323', monospace; font-size: 1.1rem;
-    letter-spacing: .1em; padding: 9px 22px;
-    border: none; border-radius: 4px; cursor: pointer;
-    transition: filter .15s, transform .1s;
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .btn:active { transform: scale(.97); }
-
-  .btn-primary {
-    background: var(--neon-m); color: #000;
-    box-shadow: var(--glow-m);
-  }
-  .btn-primary:hover { filter: brightness(1.15); }
-
-  .btn-dl {
-    background: transparent; color: var(--neon-g);
-    border: 1px solid var(--neon-g);
-    box-shadow: var(--glow-g);
-  }
-  .btn-dl:hover { background: rgba(57,255,20,.08); }
-  .btn-dl:disabled { opacity: .35; cursor: not-allowed; filter: none; }
-
-  /* ── Output ── */
-  .output-section { margin-top: 18px; }
-  .output-label {
-    font-size: .7rem; color: var(--muted); letter-spacing: .2em;
-    text-transform: uppercase; margin-bottom: 6px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  textarea {
-    width: 100%; height: 160px;
-    background: #080816; color: #7fffb0;
-    border: 1px solid var(--border); border-radius: 4px;
-    font-family: 'Share Tech Mono', monospace; font-size: .78rem;
-    padding: 12px; resize: vertical; outline: none;
-    transition: border-color .2s;
-  }
-  textarea:focus { border-color: var(--neon-b); }
-
-  .output-row {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px;
-  }
-  @media (max-width: 580px) { .output-row { grid-template-columns: 1fr; } }
-
-  .output-block {}
-
-  /* ── Diff pills ── */
-  .diff-pills {
-    display: flex; gap: 6px; flex-wrap: wrap;
-  }
-  .diff-pill {
-    font-family: 'VT323', monospace; font-size: 1rem;
-    letter-spacing: .08em; padding: 5px 16px;
-    border: 1px solid var(--border); border-radius: 20px;
-    cursor: pointer; background: none; color: var(--muted);
-    transition: all .15s;
-  }
-  .diff-pill[data-val=easy].active   { border-color: var(--neon-g); color: var(--neon-g); box-shadow: var(--glow-g); }
-  .diff-pill[data-val=normal].active { border-color: var(--neon-y); color: var(--neon-y); box-shadow: 0 0 8px #ffe600, 0 0 24px #ffe60055; }
-  .diff-pill[data-val=hard].active   { border-color: var(--neon-m); color: var(--neon-m); box-shadow: var(--glow-m); }
-
-  /* ── Toast ── */
-  #toast {
-    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
-    background: var(--surface); border: 1px solid var(--neon-g);
-    color: var(--neon-g); font-size: .85rem; padding: 10px 22px;
-    border-radius: 4px; box-shadow: var(--glow-g);
-    transition: transform .3s cubic-bezier(.4,0,.2,1); z-index: 100;
-    pointer-events: none;
-  }
-  #toast.show { transform: translateX(-50%) translateY(0); }
-
-  /* ── Warnings ── */
-  .warn-box {
-    background: rgba(255,230,0,.06); border: 1px solid rgba(255,230,0,.25);
-    border-radius: 4px; padding: 10px 14px; font-size: .77rem;
-    color: #ffe600cc; margin-top: 12px; line-height: 1.6;
-    display: none;
-  }
-  .warn-box.visible { display: block; }
-
-  /* ── renderType chips ── */
-  .render-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .render-chip {
-    font-family: 'VT323', monospace; font-size: 1rem; padding: 5px 14px;
-    border: 1px solid var(--border); border-radius: 4px;
-    cursor: pointer; background: none; color: var(--muted); transition: all .15s;
-  }
-  .render-chip.active {
-    border-color: var(--neon-b); color: var(--neon-b); box-shadow: var(--glow-b);
-  }
-
-  hr { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
-
-  footer {
-    text-align: center; font-size: .7rem; color: var(--muted);
-    margin-top: 40px; letter-spacing: .15em;
-  }
-  footer a { color: var(--neon-m); text-decoration: none; }
+footer{text-align:center;font-size:.68rem;color:var(--muted);margin-top:40px;letter-spacing:.14em;}
+footer a{color:var(--m);text-decoration:none;}
 </style>
 </head>
 <body>
 
 <div class="bg-grid"></div>
 <div class="scanlines"></div>
-<div class="notes-bg" id="notesBg"></div>
+<div class="nb" id="nb"></div>
 
-<div class="wrapper">
+<div class="wrap">
   <header>
     <div class="logo">🎵 FNF CONVERTER</div>
     <div class="logo-sub">Psych Engine → FunkinCrew · Ultimate Edition</div>
   </header>
 
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('chart', this)">📦 Chart</button>
-    <button class="tab-btn" onclick="switchTab('char', this)">🎭 Character</button>
-    <button class="tab-btn" onclick="switchTab('stage', this)">🏙️ Stage</button>
-    <button class="tab-btn" onclick="switchTab('script', this)">📝 Scripter</button>
+  <!-- ═══ CONVERTERS ═══ -->
+  <div class="tab-group">
+    <div class="tab-group-label">🔄 Converters</div>
+    <div class="tabs" id="convTabs">
+      <button class="tab-btn active" onclick="switchTab('chart',this,'convTabs')">📦 Chart</button>
+      <button class="tab-btn"        onclick="switchTab('char',this,'convTabs')">🎭 Character</button>
+      <button class="tab-btn"        onclick="switchTab('stage',this,'convTabs')">🏙️ Stage</button>
+      <button class="tab-btn"        onclick="switchTab('script',this,'convTabs')">📝 Scripter</button>
+    </div>
   </div>
 
-  <!-- ═══════════════ CHART PANEL ═══════════════ -->
+  <!-- ═══ CHART ═══ -->
   <div class="tab-panel active" id="tab-chart">
-
-    <div class="card accent-m">
-      <div class="card-title"><span class="icon">📂</span> Load Chart JSON</div>
-      <div class="drop-zone" id="chartDrop">
-        <input type="file" id="chartInput" accept=".json">
-        <div class="drop-icon">🎵</div>
+    <div class="card cm">
+      <div class="ctitle">📂 Load Chart JSON</div>
+      <div class="drop" id="chartDrop">
+        <input type="file" id="chartFile" accept=".json">
+        <div class="di">🎵</div>
         <div>Drop your Psych Engine chart here</div>
-        <div class="drop-label">or click to browse · .json</div>
-        <div class="drop-loaded" id="chartLoaded"></div>
+        <div class="dl">click to browse · .json</div>
+        <div class="dloaded" id="chartLoaded"></div>
       </div>
-
-      <div class="controls-row" style="margin-top:18px;">
-        <label class="field-label">Difficulty</label>
-        <div class="diff-pills">
-          <button class="diff-pill" data-val="easy" onclick="selectDiff(this)">EASY</button>
-          <button class="diff-pill active" data-val="normal" onclick="selectDiff(this)">NORMAL</button>
-          <button class="diff-pill" data-val="hard" onclick="selectDiff(this)">HARD</button>
+      <div class="row" style="margin-top:16px;">
+        <span class="fl">Difficulty</span>
+        <div class="pills" id="diffPills">
+          <button class="pill"    data-v="easy"   onclick="selDiff(this)">EASY</button>
+          <button class="pill on" data-v="normal" onclick="selDiff(this)">NORMAL</button>
+          <button class="pill"    data-v="hard"   onclick="selDiff(this)">HARD</button>
         </div>
       </div>
-
-      <div class="controls-row">
-        <label class="field-label">Artist</label>
-        <input type="text" id="artistInput" placeholder="Unknown" style="width:180px;">
-        <label class="field-label" style="margin-left:8px;">Charter</label>
-        <input type="text" id="charterInput" placeholder="Converted Tool" style="width:180px;">
+      <div class="row">
+        <span class="fl">Artist</span><input type="text" id="artistInput" placeholder="Unknown" style="width:170px;">
+        <span class="fl">Charter</span><input type="text" id="charterInput" placeholder="Converted Tool" style="width:170px;">
       </div>
-
-      <div class="controls-row">
-        <label class="field-label">GF</label>
-        <input type="text" id="gfInput" placeholder="auto-detect" style="width:160px;" title="Overrides song.gfVersion / song.player3">
-        <label class="field-label" style="margin-left:8px;">Album</label>
-        <input type="text" id="albumInput" placeholder="(optional)" style="width:140px;">
-        <label class="field-label" style="margin-left:8px;">Stage</label>
-        <input type="text" id="stageInput" placeholder="auto-detect" style="width:150px;">
+      <div class="row">
+        <span class="fl">GF</span><input type="text" id="gfInput" placeholder="auto-detect" style="width:138px;" title="Overrides gfVersion/player3">
+        <span class="fl">Stage</span><input type="text" id="stageChartInput" placeholder="auto-detect" style="width:138px;">
+        <span class="fl">Album</span><input type="text" id="albumInput" placeholder="(optional)" style="width:115px;">
       </div>
-
-      <div class="controls-row">
-        <button class="btn btn-primary" onclick="convertChart()">▶ CONVERT CHART</button>
+      <div class="row">
+        <button class="btn bp" onclick="convertChart()">▶ CONVERT CHART</button>
       </div>
-
-      <div class="warn-box" id="chartWarn"></div>
+      <div class="box bxw" id="chartWarn"></div>
+      <div class="stats" id="chartStats"></div>
     </div>
-
-    <div class="card accent-b">
-      <div class="card-title"><span class="icon">📤</span> Output</div>
-
-      <div class="output-row">
-        <div class="output-block">
-          <div class="output-label">
-            <span>chart.json</span>
-            <button class="btn btn-dl" id="dlChart" onclick="download('chartOut','chart.json')" disabled>⬇ Download</button>
+    <div class="card cb">
+      <div class="ctitle">📤 Output</div>
+      <div class="g2">
+        <div>
+          <div class="olabel"><span>chart.json</span>
+            <div class="oact">
+              <button class="btn bcp" onclick="copyOut('chartOut')">📋</button>
+              <button class="btn bdl" id="dlChart" onclick="dlJ('chartOut','chart.json')" disabled>⬇ DL</button>
+            </div>
           </div>
-          <textarea id="chartOut" readonly placeholder="// converted chart appears here..."></textarea>
+          <textarea id="chartOut" readonly placeholder="// chart output..."></textarea>
         </div>
-        <div class="output-block">
-          <div class="output-label">
-            <span>metadata.json</span>
-            <button class="btn btn-dl" id="dlMeta" onclick="download('metaOut','metadata.json')" disabled>⬇ Download</button>
+        <div>
+          <div class="olabel"><span>metadata.json</span>
+            <div class="oact">
+              <button class="btn bcp" onclick="copyOut('metaOut')">📋</button>
+              <button class="btn bdl" id="dlMeta" onclick="dlJ('metaOut','metadata.json')" disabled>⬇ DL</button>
+            </div>
           </div>
-          <textarea id="metaOut" readonly placeholder="// metadata appears here..."></textarea>
+          <textarea id="metaOut" readonly placeholder="// metadata output..."></textarea>
         </div>
       </div>
     </div>
+  </div>
 
-  </div><!-- /tab-chart -->
-
-  <!-- ═══════════════ CHARACTER PANEL ═══════════════ -->
+  <!-- ═══ CHARACTER ═══ -->
   <div class="tab-panel" id="tab-char">
-
-    <div class="card accent-b">
-      <div class="card-title"><span class="icon">📂</span> Load Character JSON</div>
-      <div class="drop-zone" id="charDrop">
-        <input type="file" id="charInput" accept=".json">
-        <div class="drop-icon">🎭</div>
+    <div class="card cb">
+      <div class="ctitle">📂 Load Character JSON</div>
+      <div class="drop" id="charDrop">
+        <input type="file" id="charFile" accept=".json">
+        <div class="di">🎭</div>
         <div>Drop your Psych Engine character here</div>
-        <div class="drop-label">or click to browse · .json</div>
-        <div class="drop-loaded" id="charLoaded"></div>
+        <div class="dl">click to browse · .json</div>
+        <div class="dloaded" id="charLoaded"></div>
       </div>
-
-      <div class="controls-row" style="margin-top:18px;">
-        <label class="field-label">Render Type</label>
-        <div class="render-chips">
-          <button class="render-chip active" data-val="sparrow" onclick="selectRender(this)">Sparrow / XML</button>
-          <button class="render-chip" data-val="multisparrow" onclick="selectRender(this)">MultiSparrow</button>
-          <button class="render-chip" data-val="multianimateatlas" onclick="selectRender(this)">Atlas</button>
-          <button class="render-chip" data-val="packer" onclick="selectRender(this)">Packer</button>
+      <div class="row" style="margin-top:16px;">
+        <span class="fl">Render Type</span>
+        <div class="chips" id="renderChips">
+          <button class="chip on" data-v="sparrow"           onclick="chipSel(this)">Sparrow / XML</button>
+          <button class="chip"    data-v="multisparrow"      onclick="chipSel(this)">MultiSparrow</button>
+          <button class="chip"    data-v="multianimateatlas" onclick="chipSel(this)">Atlas</button>
+          <button class="chip"    data-v="packer"            onclick="chipSel(this)">Packer</button>
         </div>
       </div>
-
-      <div class="controls-row">
-        <button class="btn btn-primary" onclick="convertCharacter()">▶ CONVERT CHARACTER</button>
+      <div class="row">
+        <button class="btn bp" onclick="convertCharacter()">▶ CONVERT CHARACTER</button>
       </div>
+      <div class="box bxw" id="charWarn"></div>
     </div>
-
-    <div class="card accent-g">
-      <div class="card-title"><span class="icon">📤</span> Output</div>
-      <div class="output-label">
-        <span>character.json</span>
-        <button class="btn btn-dl" id="dlChar" onclick="download('charOut','character.json')" disabled>⬇ Download</button>
+    <div class="card cg">
+      <div class="ctitle">📤 Output</div>
+      <div class="olabel"><span>character.json</span>
+        <div class="oact">
+          <button class="btn bcp" onclick="copyOut('charOut')">📋</button>
+          <button class="btn bdl" id="dlChar" onclick="dlJ('charOut','character.json')" disabled>⬇ DL</button>
+        </div>
       </div>
-      <textarea id="charOut" readonly placeholder="// converted character appears here..." style="height:220px;"></textarea>
+      <textarea id="charOut" readonly placeholder="// character output..." style="height:220px;"></textarea>
     </div>
+  </div>
 
-  </div><!-- /tab-char -->
-
-  <!-- ═══════════════ STAGE PANEL ═══════════════ -->
+  <!-- ═══ STAGE ═══ -->
   <div class="tab-panel" id="tab-stage">
-
-    <div class="card accent-m">
-      <div class="card-title"><span class="icon">📂</span> Load Stage JSON <span style="font-size:.75rem;color:var(--muted);font-family:'Share Tech Mono',monospace;">(required)</span></div>
-      <div class="drop-zone" id="stageJsonDrop">
-        <input type="file" id="stageJsonInput" accept=".json">
-        <div class="drop-icon">🗺️</div>
+    <div class="card cm">
+      <div class="ctitle">📂 Load Stage JSON <span class="badge br">REQUIRED</span></div>
+      <div class="drop" id="stageJsonDrop">
+        <input type="file" id="stageJsonFile" accept=".json">
+        <div class="di">🗺️</div>
         <div>Drop your Psych Engine stage.json here</div>
-        <div class="drop-label">or click to browse · .json</div>
-        <div class="drop-loaded" id="stageJsonLoaded"></div>
+        <div class="dl">click to browse · .json</div>
+        <div class="dloaded" id="stageJsonLoaded"></div>
       </div>
     </div>
-
-    <div class="card accent-b">
-      <div class="card-title"><span class="icon">📜</span> Load Stage Lua <span style="font-size:.75rem;color:var(--muted);font-family:'Share Tech Mono',monospace;">(optional — generates props)</span></div>
-      <div class="drop-zone" id="stageLuaDrop">
-        <input type="file" id="stageLuaInput" accept=".lua,.txt">
-        <div class="drop-icon">💡</div>
+    <div class="card cb">
+      <div class="ctitle">📜 Load Stage Lua <span class="badge bo">OPTIONAL</span></div>
+      <div class="drop" id="stageLuaDrop">
+        <input type="file" id="stageLuaFile" accept=".lua,.txt">
+        <div class="di">💡</div>
         <div>Drop your stage .lua script here</div>
-        <div class="drop-label">or click to browse · .lua / .txt</div>
-        <div class="drop-loaded" id="stageLuaLoaded"></div>
+        <div class="dl">click to browse · .lua / .txt</div>
+        <div class="dloaded" id="stageLuaLoaded"></div>
       </div>
-
-      <div class="warn-box visible" id="luaHint" style="background:rgba(0,240,255,.05);border-color:rgba(0,240,255,.2);color:#00f0ffaa;margin-top:12px;">
-        ℹ️ The Lua parser extracts <code>makeLuaSprite</code>, <code>makeAnimatedLuaSprite</code>, <code>addAnimationByPrefix</code>, <code>setScrollFactor</code>, <code>scaleObject</code> and <code>addLuaSprite</code> calls from <code>onCreate()</code>. Complex runtime logic is skipped.
+      <div class="box bxi on" style="margin-top:12px;">
+        ℹ️ Parses <code>makeLuaSprite</code>, <code>makeAnimatedLuaSprite</code>, <code>addAnimationByPrefix</code>,
+        <code>setScrollFactor</code>, <code>scaleObject</code>, <code>addLuaSprite</code>, <code>setProperty</code>
+        from <code>onCreate()</code> only. Runtime logic is ignored.
       </div>
     </div>
-
-    <div class="card accent-g">
-      <div class="card-title"><span class="icon">⚙️</span> Options</div>
-      <div class="controls-row">
-        <label class="field-label">Stage Name</label>
-        <input type="text" id="stageNameInput" placeholder="My Stage" style="width:220px;">
-        <label class="field-label" style="margin-left:8px;">Note Style</label>
-        <input type="text" id="stageNoteStyleInput" placeholder="funkin" style="width:120px;">
+    <div class="card cg">
+      <div class="ctitle">⚙️ Options</div>
+      <div class="row">
+        <span class="fl">Stage Name</span><input type="text" id="stageNameInput" placeholder="My Stage" style="width:210px;">
+        <span class="fl">Note Style</span><input type="text" id="stageNoteStyle" placeholder="funkin" style="width:105px;">
       </div>
-      <div class="controls-row">
-        <button class="btn btn-primary" onclick="convertStage()">▶ CONVERT STAGE</button>
-      </div>
-      <div class="warn-box" id="stageWarn"></div>
+      <div class="row"><button class="btn bp" onclick="convertStage()">▶ CONVERT STAGE</button></div>
+      <div class="box bxw" id="stageWarn"></div>
     </div>
-
-    <div class="card accent-m">
-      <div class="card-title"><span class="icon">📤</span> Output</div>
-      <div class="output-label">
-        <span>stage.json</span>
-        <button class="btn btn-dl" id="dlStage" onclick="download('stageOut','stage.json')" disabled>⬇ Download</button>
+    <div class="card cm">
+      <div class="ctitle">📤 Output</div>
+      <div class="olabel"><span>stage.json</span>
+        <div class="oact">
+          <button class="btn bcp" onclick="copyOut('stageOut')">📋</button>
+          <button class="btn bdl" id="dlStage" onclick="dlJ('stageOut','stage.json')" disabled>⬇ DL</button>
+        </div>
       </div>
-      <textarea id="stageOut" readonly placeholder="// converted stage appears here..." style="height:300px;"></textarea>
+      <textarea id="stageOut" readonly placeholder="// stage output..." style="height:280px;"></textarea>
     </div>
+  </div>
 
-  </div><!-- /tab-stage -->
-
-  <!-- ═══════════════ SCRIPTER PANEL ═══════════════ -->
+  <!-- ═══ SCRIPTER ═══ -->
   <div class="tab-panel" id="tab-script">
-
-    <div class="card accent-m">
-      <div class="card-title"><span class="icon">📂</span> Load Lua Script</div>
-      <div class="drop-zone" id="scriptLuaDrop">
-        <input type="file" id="scriptLuaInput" accept=".lua,.txt">
-        <div class="drop-icon">📜</div>
+    <div class="card cm">
+      <div class="ctitle">📂 Load Lua Script</div>
+      <div class="drop" id="scriptLuaDrop">
+        <input type="file" id="scriptLuaFile" accept=".lua,.txt">
+        <div class="di">📜</div>
         <div>Drop your Psych Engine .lua script here</div>
-        <div class="drop-label">or click to browse · .lua / .txt</div>
-        <div class="drop-loaded" id="scriptLuaLoaded"></div>
+        <div class="dl">click to browse · .lua / .txt</div>
+        <div class="dloaded" id="scriptLuaLoaded"></div>
       </div>
     </div>
+    <div class="card cb">
+      <div class="ctitle">⚙️ Options</div>
+      <div class="row">
+        <span class="fl">Class Name</span>
+        <input type="text" id="scriptClassName" placeholder="MyModule" style="width:190px;" oninput="syncGenName(this)">
+        <span class="fl">Script Type</span>
+        <div class="chips" id="scriptTypeChips">
+          <button class="chip on" data-v="Module"     onclick="chipSel(this)">Module</button>
+          <button class="chip"    data-v="Stage"      onclick="chipSel(this)">Stage</button>
+          <button class="chip"    data-v="SongModule" onclick="chipSel(this)">Song Module</button>
+        </div>
+      </div>
+      <div class="row"><button class="btn bp" onclick="convertScript()">▶ TRANSPILE TO HXC</button></div>
+      <div class="box bxe on">⚠️ Transpiler handles common Psych patterns. Complex closures &amp; custom Lua libs need manual review.</div>
+      <div class="box bxw" id="scriptWarn"></div>
+    </div>
+    <div class="card cg">
+      <div class="ctitle">📤 Output <span style="font-size:.73rem;color:var(--muted);">· Haxe (.hx)</span></div>
+      <div class="olabel">
+        <span id="scriptOutLabel">MyModule.hx</span>
+        <div class="oact">
+          <button class="btn bcp" onclick="copyOut('scriptOut')">📋</button>
+          <button class="btn bdl" id="dlScript" onclick="dlHx()" disabled>⬇ DL</button>
+        </div>
+      </div>
+      <textarea id="scriptOut" class="hx" readonly placeholder="// transpiled Haxe appears here..." style="height:400px;"></textarea>
+    </div>
+  </div>
 
-    <div class="card accent-b">
-      <div class="card-title"><span class="icon">⚙️</span> Options</div>
+  <!-- ═══ GENERATOR ═══ -->
+  <div class="tab-group" style="margin-top:32px;">
+    <div class="tab-group-label">✨ Generator — Scripts Only</div>
+    <div class="tabs" id="genTabs">
+      <button class="tab-btn gen active" onclick="switchTab('gen',this,'genTabs')">⚡ HXC Generator</button>
+    </div>
+  </div>
 
-      <div class="controls-row">
-        <label class="field-label">Class Name</label>
-        <input type="text" id="scriptClassName" placeholder="MyModule" style="width:200px;">
-        <label class="field-label" style="margin-left:8px;">Script Type</label>
-        <div class="render-chips" id="scriptTypeChips">
-          <button class="render-chip active" data-val="Module"     onclick="selectChip(this,'scriptTypeChips')">Module</button>
-          <button class="render-chip"        data-val="Stage"      onclick="selectChip(this,'scriptTypeChips')">Stage</button>
-          <button class="render-chip"        data-val="SongModule" onclick="selectChip(this,'scriptTypeChips')">Song Module</button>
+  <div class="tab-panel active" id="tab-gen">
+    <div class="card cb">
+      <div class="ctitle">⚙️ Configuration</div>
+
+      <div class="row">
+        <span class="fl">Class Name</span>
+        <input type="text" id="genClassName" placeholder="MyModule" style="width:190px;" oninput="syncScriptName(this)">
+        <span class="fl">Script Type</span>
+        <div class="chips" id="genTypeChips">
+          <button class="chip on" data-v="Module"     onclick="chipSel(this)">Module</button>
+          <button class="chip"    data-v="Stage"      onclick="chipSel(this)">Stage</button>
+          <button class="chip"    data-v="SongModule" onclick="chipSel(this)">Song Module</button>
+          <button class="chip"    data-v="NoteScript" onclick="chipSel(this)">Note Script</button>
         </div>
       </div>
 
-      <div class="controls-row">
-        <button class="btn btn-primary" onclick="convertScript()">▶ TRANSPILE TO HXC</button>
+      <div style="margin-top:18px;">
+        <div class="hook-actions">
+          <button class="hook-btn" onclick="setAllHooks(true)">✓ Select All</button>
+          <button class="hook-btn" onclick="setAllHooks(false)">✕ Clear All</button>
+          <button class="hook-btn" onclick="setPreset('basic')">Basic</button>
+          <button class="hook-btn" onclick="setPreset('gameplay')">Gameplay</button>
+          <button class="hook-btn" onclick="setPreset('full')">Full</button>
+        </div>
+
+        <div class="hook-section">
+          <div class="hook-section-title">Lifecycle</div>
+          <div class="hook-grid" id="hooksLifecycle">
+            <label class="hook-item"><input type="checkbox" name="hook" value="onCreate" checked><span class="hook-label">onCreate</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onCreatePost"><span class="hook-label">onCreatePost</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onDestroy"><span class="hook-label">onDestroy</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onUpdate"><span class="hook-label">onUpdate (elapsed)</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onUpdatePost"><span class="hook-label">onUpdatePost (elapsed)</span></label>
+          </div>
+        </div>
+
+        <div class="hook-section">
+          <div class="hook-section-title">Song / Beat</div>
+          <div class="hook-grid" id="hooksSong">
+            <label class="hook-item"><input type="checkbox" name="hook" value="onSongStart" checked><span class="hook-label">onSongStart</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onSongEnd"><span class="hook-label">onSongEnd</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onBeatHit" checked><span class="hook-label">onBeatHit (beat)</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onStepHit"><span class="hook-label">onStepHit (step)</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onSectionHit"><span class="hook-label">onSectionHit</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onCountdownStart"><span class="hook-label">onCountdownStart</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onCountdownStep"><span class="hook-label">onCountdownStep</span></label>
+          </div>
+        </div>
+
+        <div class="hook-section">
+          <div class="hook-section-title">Notes</div>
+          <div class="hook-grid" id="hooksNotes">
+            <label class="hook-item"><input type="checkbox" name="hook" value="onNoteHit" checked><span class="hook-label">onNoteHit</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onOpponentNoteHit"><span class="hook-label">onOpponentNoteHit</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onNoteMiss"><span class="hook-label">onNoteMiss</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onNoteIncoming"><span class="hook-label">onNoteIncoming</span></label>
+          </div>
+        </div>
+
+        <div class="hook-section">
+          <div class="hook-section-title">State / UI</div>
+          <div class="hook-grid" id="hooksState">
+            <label class="hook-item"><input type="checkbox" name="hook" value="onPause"><span class="hook-label">onPause</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onResume"><span class="hook-label">onResume</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onGameOver"><span class="hook-label">onGameOver</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onStateChangeEnd"><span class="hook-label">onStateChangeEnd</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onSubStateOpenEnd"><span class="hook-label">onSubStateOpenEnd</span></label>
+            <label class="hook-item"><input type="checkbox" name="hook" value="onSubStateCloseEnd"><span class="hook-label">onSubStateCloseEnd</span></label>
+          </div>
+        </div>
+
+        <div class="hook-section">
+          <div class="hook-section-title">Extra Fields</div>
+          <div class="hook-grid" id="hooksExtra">
+            <label class="hook-item"><input type="checkbox" name="extra" value="timer"><span class="hook-label">FlxTimer helper</span></label>
+            <label class="hook-item"><input type="checkbox" name="extra" value="tween"><span class="hook-label">FlxTween helper</span></label>
+            <label class="hook-item"><input type="checkbox" name="extra" value="healthbar"><span class="hook-label">Healthbar field</span></label>
+            <label class="hook-item"><input type="checkbox" name="extra" value="score"><span class="hook-label">Score field</span></label>
+            <label class="hook-item"><input type="checkbox" name="extra" value="combo"><span class="hook-label">Combo field</span></label>
+          </div>
+        </div>
       </div>
 
-      <div class="warn-box visible" id="scriptInfo" style="background:rgba(255,45,120,.05);border-color:rgba(255,45,120,.25);color:#ff2d78aa;margin-top:12px;">
-        ⚠️ This transpiler handles common Psych Engine patterns. Complex runtime logic, closures, and custom Lua libraries will need manual review. Output is a starting point, not guaranteed to compile as-is.
+      <div class="row" style="margin-top:4px;">
+        <button class="btn bp gen" onclick="generateScript()">⚡ GENERATE HXC SCRIPT</button>
       </div>
-      <div class="warn-box" id="scriptWarn"></div>
     </div>
 
-    <div class="card accent-g">
-      <div class="card-title"><span class="icon">📤</span> Output <span style="font-size:.75rem;color:var(--muted);font-family:'Share Tech Mono',monospace;">· Haxe (.hx)</span></div>
-      <div class="output-label">
-        <span id="scriptOutLabel">MyModule.hx</span>
-        <button class="btn btn-dl" id="dlScript" onclick="downloadScript()" disabled>⬇ Download</button>
+    <div class="card cg">
+      <div class="ctitle">📤 Generated Script <span style="font-size:.73rem;color:var(--muted);">· Haxe (.hx)</span></div>
+      <div class="olabel">
+        <span id="genOutLabel">MyModule.hx</span>
+        <div class="oact">
+          <button class="btn bcp" onclick="copyOut('genOut')">📋</button>
+          <button class="btn bdl" id="dlGen" onclick="dlGen()" disabled>⬇ DL</button>
+        </div>
       </div>
-      <textarea id="scriptOut" readonly placeholder="// transpiled Haxe appears here..." style="height:420px; color:#a0c8ff;"></textarea>
+      <textarea id="genOut" class="hx" readonly placeholder="// generated Haxe boilerplate appears here..." style="height:460px;"></textarea>
     </div>
-
-  </div><!-- /tab-script -->
+  </div>
 
   <footer>
-    Funkin-Converter · <a href="https://github.com/Brenninho-Stuff/Funkin-Converter" target="_blank">GitHub</a>
+    Funkin-Converter &nbsp;·&nbsp;
+    <a href="https://github.com/Brenninho-Stuff/Funkin-Converter" target="_blank">GitHub</a>
     &nbsp;·&nbsp; Apache-2.0
   </footer>
 </div>
 
-<div id="toast">✓ Converted successfully!</div>
+<div id="toast"></div>
 
 <script>
-// ═══════════════════════════════════════════════
+'use strict';
+
+// ══════════════════════════════════════════════════════════
 //  BACKGROUND NOTES
-// ═══════════════════════════════════════════════
-(function () {
-  const colors = ['#ff2d78','#00f0ff','#39ff14','#ffe600'];
-  const dirs = ['▲','▼','◀','▶'];
-  const nb = document.getElementById('notesBg');
-  for (let i = 0; i < 18; i++) {
-    const n = document.createElement('div');
-    n.className = 'note';
-    const c = colors[i % 4];
-    n.style.cssText = `
-      left:${Math.random()*100}%;
-      background:${c};
-      box-shadow:0 0 8px ${c};
-      animation-duration:${6 + Math.random()*12}s;
-      animation-delay:-${Math.random()*14}s;
-      font-size:14px; line-height:22px; text-align:center; color:#000; font-weight:bold;
-    `;
-    n.textContent = dirs[i % 4];
-    nb.appendChild(n);
+// ══════════════════════════════════════════════════════════
+(function(){
+  const C=['#ff2d78','#00f0ff','#39ff14','#ffe600'],D=['▲','▼','◀','▶'],nb=document.getElementById('nb');
+  for(let i=0;i<18;i++){
+    const n=document.createElement('div');n.className='nb-n';
+    const c=C[i%4];
+    n.style.cssText=`left:${Math.random()*100}%;background:${c};box-shadow:0 0 8px ${c};`
+      +`animation-duration:${6+Math.random()*12}s;animation-delay:-${Math.random()*14}s;`;
+    n.textContent=D[i%4];nb.appendChild(n);
   }
 })();
 
-// ═══════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 //  STATE
-// ═══════════════════════════════════════════════
-let chartData = null;
-let charData  = null;
-let stageJsonData = null;
-let stageLuaText  = null;
-let scriptLuaText = null;
-let selectedDiff   = 'normal';
-let selectedRender = 'sparrow';
+// ══════════════════════════════════════════════════════════
+let chartData=null,charData=null,stageJsonData=null,stageLuaText=null,scriptLuaText=null;
+let selectedDiff='normal';
 
-// ═══════════════════════════════════════════════
-//  UI HELPERS
-// ═══════════════════════════════════════════════
-function switchTab(id, btn) {
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active');
+// ══════════════════════════════════════════════════════════
+//  UI
+// ══════════════════════════════════════════════════════════
+function switchTab(id,btn,tabsId){
+  // only deactivate tabs within the same group
+  const tabs=document.getElementById(tabsId);
+  tabs.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
+  // hide all panels in same group: find the next sibling .tab-panel elements
+  // We mark panels by a data-group attribute
+  document.querySelectorAll(`.tab-panel[data-group="${tabsId}"]`).forEach(p=>p.classList.remove('active'));
+  const panel=document.getElementById('tab-'+id);
+  if(panel) panel.classList.add('active');
 }
 
-function selectDiff(btn) {
-  document.querySelectorAll('.diff-pill').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  selectedDiff = btn.dataset.val;
+// Assign data-group to panels on load
+document.querySelectorAll('.tab-panel').forEach(p=>{
+  // derive group from the preceding .tabs element
+  // We'll just use 'convTabs' for the first four, 'genTabs' for the gen panel
+  const id=p.id.replace('tab-','');
+  p.dataset.group = (id==='gen') ? 'genTabs' : 'convTabs';
+});
+
+function selDiff(btn){
+  // scope to diffPills only
+  document.getElementById('diffPills').querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  selectedDiff=btn.dataset.v;
+}
+function chipSel(btn){
+  btn.closest('.chips').querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  btn.classList.add('on');
+}
+function chipVal(id){
+  const a=document.querySelector('#'+id+' .chip.on');
+  return a?a.dataset.v:null;
 }
 
-function selectRender(btn) {
-  document.querySelectorAll('.render-chip').forEach(c => c.classList.remove('active'));
-  btn.classList.add('active');
-  selectedRender = btn.dataset.val;
-}
+// Keep class name inputs in sync between scripter and generator
+function syncGenName(el){ /* scripter → gen is separate */ }
+function syncScriptName(el){ /* gen → scripter is separate */ }
 
-function selectChip(btn, groupId) {
-  document.getElementById(groupId).querySelectorAll('.render-chip').forEach(c => c.classList.remove('active'));
-  btn.classList.add('active');
-}
-
-function toast(msg, ok = true) {
-  const t = document.getElementById('toast');
-  t.textContent = (ok ? '✓ ' : '⚠ ') + msg;
-  t.style.borderColor = ok ? 'var(--neon-g)' : 'var(--neon-y)';
-  t.style.color = ok ? 'var(--neon-g)' : 'var(--neon-y)';
-  t.style.boxShadow = ok ? 'var(--glow-g)' : '0 0 8px #ffe600,0 0 24px #ffe60055';
+// Toast
+function toast(msg,ok=true){
+  const t=document.getElementById('toast');
+  t.textContent=(ok?'✓ ':'⚠ ')+msg;
+  t.style.borderColor=ok?'var(--g)':'var(--y)';
+  t.style.color=ok?'var(--g)':'var(--y)';
+  t.style.boxShadow=ok?'var(--gg)':'var(--gy)';
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2800);
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),2800);
 }
 
-function showWarn(id, html) {
-  const el = document.getElementById(id);
-  if (html) { el.innerHTML = html; el.classList.add('visible'); }
-  else { el.classList.remove('visible'); }
+function showBox(id,html,type){
+  const el=document.getElementById(id);if(!el)return;
+  el.className='box bx'+(type||'w')+(html?' on':'');
+  el.innerHTML=html||'';
+}
+function setStats(id,pairs){
+  const el=document.getElementById(id);
+  if(el) el.innerHTML=pairs.map(([k,v])=>`${k}: <b>${v}</b>`).join(' &nbsp;·&nbsp; ');
+}
+function copyOut(id){
+  const txt=document.getElementById(id).value;
+  if(!txt){toast('Nothing to copy',false);return;}
+  navigator.clipboard.writeText(txt).then(()=>toast('Copied to clipboard!'));
+}
+function dlJ(id,filename){
+  const txt=document.getElementById(id).value;if(!txt)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+  a.download=filename;a.click();
+}
+function dlHx(){
+  const txt=document.getElementById('scriptOut').value;
+  const name=(document.getElementById('scriptClassName').value.trim()||'Script')+'.hx';
+  if(!txt)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+  a.download=name;a.click();
+}
+function dlGen(){
+  const txt=document.getElementById('genOut').value;
+  const name=(document.getElementById('genClassName').value.trim()||'Script')+'.hx';
+  if(!txt)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+  a.download=name;a.click();
 }
 
-function download(textareaId, filename) {
-  const txt = document.getElementById(textareaId).value;
-  if (!txt) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
-  a.download = filename;
-  a.click();
-}
-
-// ═══════════════════════════════════════════════
-//  DROP ZONE SETUP
-// ═══════════════════════════════════════════════
-function setupDrop(zoneId, inputId, loadedId, callback) {
-  const zone  = document.getElementById(zoneId);
-  const input = document.getElementById(inputId);
-  const lbl   = document.getElementById(loadedId);
-
-  function loadFile(file) {
-    if (!file || !file.name.endsWith('.json')) {
-      toast('Only .json files are accepted', false); return;
-    }
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        callback(JSON.parse(r.result));
-        lbl.textContent = '✓ ' + file.name + ' loaded';
-        zone.style.borderColor = 'var(--neon-g)';
-      } catch (e) {
-        toast('Invalid JSON: ' + e.message, false);
-      }
+// ══════════════════════════════════════════════════════════
+//  DROP ZONES
+// ══════════════════════════════════════════════════════════
+function makeDrop(zoneId,fileId,loadedId,isJson,cb){
+  const zone=document.getElementById(zoneId),input=document.getElementById(fileId),lbl=document.getElementById(loadedId);
+  function handle(file){
+    if(!file)return;
+    if(isJson&&!file.name.endsWith('.json')){toast('Only .json accepted here',false);return;}
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        cb(isJson?JSON.parse(r.result):r.result,file.name);
+        lbl.textContent='✓ '+file.name;
+        zone.style.borderColor='var(--g)';
+      }catch(e){toast('Parse error: '+e.message,false);}
     };
     r.readAsText(file);
   }
+  input.addEventListener('change',e=>handle(e.target.files[0]));
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('over');});
+  zone.addEventListener('dragleave',()=>zone.classList.remove('over'));
+  zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('over');handle(e.dataTransfer.files[0]);});
+}
 
-  input.addEventListener('change', e => loadFile(e.target.files[0]));
-  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
-  zone.addEventListener('dragleave', ()=> zone.classList.remove('drag-over'));
-  zone.addEventListener('drop', e => {
-    e.preventDefault(); zone.classList.remove('drag-over');
-    loadFile(e.dataTransfer.files[0]);
+makeDrop('chartDrop',    'chartFile',    'chartLoaded',    true,  d=>{chartData=d;});
+makeDrop('charDrop',     'charFile',     'charLoaded',     true,  d=>{charData=d;});
+makeDrop('stageJsonDrop','stageJsonFile','stageJsonLoaded',true,  d=>{stageJsonData=d;});
+makeDrop('stageLuaDrop', 'stageLuaFile', 'stageLuaLoaded', false, t=>{stageLuaText=t;});
+makeDrop('scriptLuaDrop','scriptLuaFile','scriptLuaLoaded',false,(t,fname)=>{
+  scriptLuaText=t;
+  const base=fname.replace(/\.[^.]+$/,'');
+  const cap=base.replace(/[-_](\w)/g,(_,c)=>c.toUpperCase()).replace(/^\w/,c=>c.toUpperCase());
+  const el=document.getElementById('scriptClassName');
+  if(!el.value)el.value=cap;
+  document.getElementById('scriptOutLabel').textContent=cap+'.hx';
+});
+
+// ══════════════════════════════════════════════════════════
+//  CHART CONVERTER  (Psych Engine → FunkinCrew 2.x)
+// ══════════════════════════════════════════════════════════
+const EVENT_MAP={
+  'Change Camera Focus':([v1])   =>({e:'FocusCamera', v:{char:(v1==='dad'||v1==='1'||v1===1)?1:0}}),
+  'Add Camera Zoom':    ([v1])   =>({e:'ZoomCamera',  v:{zoom:parseFloat(v1)||1.05,duration:0.5}}),
+  'Set Camera Zoom':    ([v1])   =>({e:'ZoomCamera',  v:{zoom:parseFloat(v1)||1.0, duration:0}}),
+  'Play Animation':     ([v1,v2])=>({e:'PlayAnimation',v:{anim:v1,target:v2||'bf',force:true}}),
+  'Play Sound':         ([v1,v2])=>({e:'PlaySound',   v:{sound:v1,volume:parseFloat(v2)||1.0}}),
+  'Camera Follow Pos':  ([v1,v2])=>({e:'FocusCamera', v:{x:parseFloat(v1),y:parseFloat(v2)}}),
+  'Change Scroll Speed':([v1])   =>({e:'SetScrollSpeed',v:{value:parseFloat(v1)||1}}),
+  'Set GF Speed':       ([v1])   =>({e:'SetProperty', v:{className:'GF',varName:'danceEvery',value:parseInt(v1)||1}}),
+  'Alt Idle Animation': ([v1])   =>({e:'PlayAnimation',v:{anim:'idle-alt',target:v1||'bf',force:true}}),
+  'Screen Shake':       ([v1,v2])=>({e:'ShakeCamera', v:{intensity:parseFloat(v1)||0.04,duration:parseFloat(v2)||0.5}}),
+  'Flash Camera':       ([v1,v2])=>({e:'FlashCamera', v:{color:v1||'white',duration:parseFloat(v2)||1}}),
+};
+
+function parseEvents(raw){
+  if(!Array.isArray(raw))return[];
+  const out=[];
+  function push(t,name,v1,v2){
+    const fn=EVENT_MAP[name];
+    if(fn)out.push({t,...fn([v1,v2])});
+    else  out.push({t,e:name,v:{value1:v1??'',value2:v2??''}});
+  }
+  for(const ev of raw){
+    if(!Array.isArray(ev))continue;
+    const t=ev[0];
+    if(Array.isArray(ev[1])){for(const sub of ev[1])if(Array.isArray(sub))push(t,sub[0],sub[1],sub[2]);}
+    else push(t,ev[1],ev[2],ev[3]);
+  }
+  return out;
+}
+
+function convertChart(){
+  if(!chartData){toast('Load a chart first!',false);return;}
+  const song=chartData.song??chartData;
+  const diff=selectedDiff;
+  const artist =document.getElementById('artistInput').value.trim()||'Unknown';
+  const charter=document.getElementById('charterInput').value.trim()||'Converted Tool';
+  const gfOv   =document.getElementById('gfInput').value.trim();
+  const stageOv=document.getElementById('stageChartInput').value.trim();
+  const albumOv=document.getElementById('albumInput').value.trim();
+  const warns=[];
+
+  // BPM + timeChanges with correct cumulative beat numbers
+  const baseBpm=song.bpm??120;
+  const rawBpmC=song.bpmChanges??song.bpm_changes??[];
+  const timeChanges=[{t:0,b:0,bpm:baseBpm,bt:[4,4,4,4]}];
+  let prevT=0,prevBpm=baseBpm,cumBeat=0;
+  for(const bc of rawBpmC){
+    const t  =Array.isArray(bc)?bc[0]:(bc.time??bc.t??0);
+    const bpm=Array.isArray(bc)?bc[1]:(bc.bpm??baseBpm);
+    cumBeat+=(t-prevT)/1000*prevBpm/60;
+    timeChanges.push({t,b:Math.round(cumBeat*1000)/1000,bpm,bt:[4,4,4,4]});
+    prevT=t;prevBpm=bpm;
+  }
+  if(rawBpmC.length>0)warns.push(`⚡ ${rawBpmC.length} BPM change(s) mapped with correct beat offsets.`);
+
+  // Notes — mustHitSection direction normalization
+  const notes=[];
+  for(const section of(song.notes??[])){
+    if(!section.sectionNotes)continue;
+    const mustHit=section.mustHitSection??true;
+    for(const n of section.sectionNotes){
+      let[time,dir,sustain,noteType]=n;
+      // Psych: mustHit=false → directions are flipped (0-3=opponent,4-7=player)
+      // FunkinCrew: 0-3=player always, 4-7=opponent always
+      if(!mustHit) dir=dir<4?dir+4:dir-4;
+      dir=Math.max(0,Math.min(7,Math.round(dir)));
+      const note={t:time,d:dir};
+      // Sustain length: Psych stores raw ms, FunkinCrew l is also ms — direct pass-through
+      if(sustain>0)note.l=Math.round(sustain);
+      // Custom note type string
+      if(noteType&&typeof noteType==='string'&&noteType!=='')note.k=noteType;
+      notes.push(note);
+    }
+  }
+  notes.sort((a,b)=>a.t-b.t);
+
+  // Events from both locations Psych uses
+  const events=parseEvents(song.events??chartData.events??[]);
+
+  const player  =song.player1??'bf';
+  const opponent=song.player2??'dad';
+  const gf      =gfOv||song.gfVersion||song.player3||'gf';
+  const stage   =stageOv||song.stage||'mainStage';
+  const songName=song.song||'unknown';
+
+  const chart={
+    version:'2.0.0',
+    scrollSpeed:{[diff]:song.speed??1.0},
+    events,
+    notes:{[diff]:notes},
+  };
+  const metadata={
+    version:'2.2.4',
+    songName,artist,charter,
+    offsets:{},
+    playData:{
+      difficulties:[diff],
+      characters:{player,girlfriend:gf,opponent,opponentVocals:[opponent],playerVocals:[player]},
+      stage,noteStyle:'funkin',
+      ratings:{[diff]:0},
+      ...(albumOv?{album:albumOv}:{}),
+    },
+    generatedBy:'FNF Converter · Brenninho-Stuff',
+    timeChanges,
+  };
+
+  document.getElementById('chartOut').value=JSON.stringify(chart,null,2);
+  document.getElementById('metaOut').value =JSON.stringify(metadata,null,2);
+  document.getElementById('dlChart').disabled=false;
+  document.getElementById('dlMeta').disabled =false;
+  showBox('chartWarn',warns.length?warns.join('<br>'):'','w');
+  setStats('chartStats',[['Notes',notes.length],['Events',events.length],['BPM Δ',rawBpmC.length],['Diff',diff],['Song',songName]]);
+  toast(`Chart converted! ${notes.length} notes · ${events.length} events`);
+}
+
+// ══════════════════════════════════════════════════════════
+//  CHARACTER CONVERTER  (Psych → FunkinCrew)
+// ══════════════════════════════════════════════════════════
+function convertCharacter(){
+  if(!charData){toast('Load a character first!',false);return;}
+  const renderType=chipVal('renderChips')||'sparrow';
+  const warns=[];
+  const rawAnims=charData.animations??[];
+
+  // Best starting animation: prefer idle
+  const startAnim=(rawAnims.find(a=>/^idle/i.test(a.anim))||rawAnims[0])?.anim??'idle';
+
+  const anims=rawAnims.map(a=>{
+    const out={
+      name:  a.anim,   // Psych field 'anim' = animation name
+      prefix:a.name,   // Psych field 'name' = spritesheet prefix
+      fps:   a.fps??24,
+      looped:a.loop??false,  // Psych: 'loop', FunkinCrew: 'looped'
+    };
+    // Only include offsets if non-zero
+    if(Array.isArray(a.offsets)&&(a.offsets[0]!==0||a.offsets[1]!==0))out.offsets=a.offsets;
+    // Frame indices (for addByIndices-style anims)
+    if(Array.isArray(a.indices)&&a.indices.length>0)out.frameIndices=a.indices;
+    return out;
+  });
+
+  if(anims.length===0)warns.push('⚠️ No animations found in the character JSON.');
+  if(!charData.healthbar_colors)warns.push('ℹ️ No healthbar_colors field — defaulted to grey [161,161,161].');
+  if(!charData.image)warns.push('⚠️ No image field — assetPath will be empty.');
+
+  const result={
+    version:          '1.0.0',
+    name:             charData.healthicon??'character',
+    assetPath:        charData.image??'characters/unknown',
+    startingAnimation:startAnim,
+    singTime:         charData.sing_duration??4,
+    scale:            charData.scale??1,
+    flipX:            charData.flip_x??false,
+    offsets:          charData.position??[0,0],
+    cameraOffsets:    charData.camera_position??[0,0],
+    healthIcon:{
+      id:     charData.healthicon??'face',
+      scale:  1,
+      flipX:  charData.flip_x??false,
+      isPixel:charData.no_antialiasing??false,
+    },
+    healthbarColors:charData.healthbar_colors??[161,161,161],
+    renderType,
+    isPixel:charData.no_antialiasing??false,
+    animations:anims,
+  };
+
+  document.getElementById('charOut').value=JSON.stringify(result,null,2);
+  document.getElementById('dlChar').disabled=false;
+  showBox('charWarn',warns.length?warns.join('<br>'):'','w');
+  toast(`Character converted! ${anims.length} animations`);
+}
+
+// ══════════════════════════════════════════════════════════
+//  STAGE LUA PARSER
+// ══════════════════════════════════════════════════════════
+function parseLuaStage(lua){
+  // Isolate onCreate body to avoid runtime logic
+  const m=lua.match(/function\s+onCreate\s*\(\s*\)([\s\S]*?)(?=\nfunction\s|\nlocal\s+function\s|$)/);
+  const body=m?m[1]:lua;
+
+  // Robust arg parser: handles nested parens, quoted strings
+  function parseArgs(raw){
+    const args=[];let buf='',depth=0,inStr=false,strCh='';
+    for(const ch of raw){
+      if(inStr){if(ch===strCh)inStr=false;else buf+=ch;}
+      else if(ch==="'"||ch==='"'){inStr=true;strCh=ch;}
+      else if(ch==='('||ch==='{'){depth++;buf+=ch;}
+      else if(ch===')'||ch==='}'){if(depth===0)break;depth--;buf+=ch;}
+      else if(ch===','&&depth===0){args.push(buf.trim());buf='';}
+      else buf+=ch;
+    }
+    if(buf.trim())args.push(buf.trim());
+    return args.map(a=>{
+      if(a==='true')return true;
+      if(a==='false')return false;
+      const n=Number(a);return isNaN(n)?a:n;
+    });
+  }
+
+  // Extract all call sites for a function name, handling multi-line args
+  function extractCalls(src,fn){
+    const res=[];const re=new RegExp(fn+'\\s*\\(','g');let mx;
+    while((mx=re.exec(src))!==null){
+      let i=mx.index+mx[0].length,d=1,raw='';
+      while(i<src.length&&d>0){
+        if(src[i]==='(')d++;
+        else if(src[i]===')'){{d--;if(d===0)break;}}
+        raw+=src[i++];
+      }
+      res.push(parseArgs(raw));
+    }
+    return res;
+  }
+
+  const sprites={},order=[];
+
+  for(const[name,path,x,y]of extractCalls(body,'makeLuaSprite'))
+    sprites[name]={name,assetPath:String(path),pos:[+x||0,+y||0],anim:false,anims:[],scroll:[1,1],scale:[1,1],flipX:false,alpha:null};
+  for(const[name,path,x,y]of extractCalls(body,'makeAnimatedLuaSprite'))
+    sprites[name]={name,assetPath:String(path),pos:[+x||0,+y||0],anim:true, anims:[],scroll:[1,1],scale:[1,1],flipX:false,alpha:null};
+
+  for(const[name,an,pf,fps,loop]of extractCalls(body,'addAnimationByPrefix'))
+    if(sprites[name])sprites[name].anims.push({name:an,prefix:pf,fps:fps??24,looped:!!loop});
+
+  for(const[name,sx,sy]of extractCalls(body,'setScrollFactor'))
+    if(sprites[name])sprites[name].scroll=[+sx||1,+sy||1];
+  for(const[name,sx,sy]of extractCalls(body,'scaleObject'))
+    if(sprites[name])sprites[name].scale=[+sx||1,+sy||1];
+
+  for(const[propKey,val]of extractCalls(body,'setProperty')){
+    if(typeof propKey!=='string')continue;
+    const dot=propKey.indexOf('.');if(dot===-1)continue;
+    const sn=propKey.slice(0,dot),prop=propKey.slice(dot+1);
+    if(!sprites[sn])continue;
+    if(prop==='flipX')sprites[sn].flipX=val===true;
+    if(prop==='alpha')sprites[sn].alpha=+val;
+  }
+
+  let zc=10;
+  for(const[name,front]of extractCalls(body,'addLuaSprite')){
+    if(!sprites[name])continue;
+    sprites[name].zIndex=front===true?zc+500:zc;
+    order.push(name);zc+=10;
+  }
+
+  return order.filter(n=>sprites[n]).map(n=>{
+    const s=sprites[n];
+    const p={name:s.name,assetPath:s.assetPath,animType:'sparrow',
+              position:s.pos,scale:s.scale,scroll:s.scroll,
+              zIndex:s.zIndex,isPixel:false,danceEvery:0,animations:s.anims};
+    if(s.flipX)p.flipX=true;
+    if(s.alpha!==null&&s.alpha!==undefined&&s.alpha!==1)p.alpha=s.alpha;
+    return p;
   });
 }
 
-setupDrop('chartDrop','chartInput','chartLoaded', d => { chartData = d; });
-setupDrop('charDrop', 'charInput', 'charLoaded',  d => { charData  = d; });
-setupDrop('stageJsonDrop', 'stageJsonInput', 'stageJsonLoaded', d => { stageJsonData = d; });
-
-// Lua drop zone (text file, not JSON)
-(function () {
-  const zone  = document.getElementById('stageLuaDrop');
-  const input = document.getElementById('stageLuaInput');
-  const lbl   = document.getElementById('stageLuaLoaded');
-  function loadLua(file) {
-    if (!file) return;
-    const r = new FileReader();
-    r.onload = () => { stageLuaText = r.result; lbl.textContent = '✓ ' + file.name + ' loaded'; zone.style.borderColor = 'var(--neon-g)'; };
-    r.readAsText(file);
-  }
-  input.addEventListener('change', e => loadLua(e.target.files[0]));
-  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
-  zone.addEventListener('dragleave', ()  => zone.classList.remove('drag-over'));
-  zone.addEventListener('drop',      e  => { e.preventDefault(); zone.classList.remove('drag-over'); loadLua(e.dataTransfer.files[0]); });
-})();
-
-// ═══════════════════════════════════════════════
-//  LUA PARSER
-//  Extracts sprite/animation calls from onCreate()
-// ═══════════════════════════════════════════════
-function parseLuaStage(lua) {
-  // Isolate the onCreate body so we only process setup code
-  const onCreateMatch = lua.match(/function\s+onCreate\s*\(\s*\)([\s\S]*?)(?=\nfunction\s|\nlocal\s+function\s|$)/);
-  const body = onCreateMatch ? onCreateMatch[1] : lua;
-
-  // Helper: parse a Lua argument list string into JS values
-  function parseArgs(raw) {
-    const args = [];
-    let buf = '', depth = 0, inStr = false, strChar = '';
-    for (let i = 0; i < raw.length; i++) {
-      const ch = raw[i];
-      if (inStr) {
-        if (ch === strChar) inStr = false;
-        else buf += ch;
-      } else if (ch === "'" || ch === '"') {
-        inStr = true; strChar = ch;
-      } else if (ch === '(' || ch === '{') {
-        depth++; buf += ch;
-      } else if (ch === ')' || ch === '}') {
-        depth--; buf += ch;
-      } else if (ch === ',' && depth === 0) {
-        args.push(buf.trim()); buf = '';
-      } else {
-        buf += ch;
-      }
-    }
-    if (buf.trim()) args.push(buf.trim());
-    return args.map(a => {
-      if (a === 'true')  return true;
-      if (a === 'false' || a === 'omg') return false;  // omg = false in example
-      const n = Number(a);
-      return isNaN(n) ? a : n;
-    });
-  }
-
-  // Extract all calls matching funcName(...)
-  function extractCalls(src, funcName) {
-    const results = [];
-    const re = new RegExp(funcName + '\\s*\\(([^)]+)\\)', 'g');
-    let m;
-    while ((m = re.exec(src)) !== null) results.push(parseArgs(m[1]));
-    return results;
-  }
-
-  // ── Collect sprites ──
-  const sprites     = {}; // name → sprite object
-  const spawnOrder  = []; // insertion order for zIndex
-
-  for (const [name, path, x, y] of extractCalls(body, 'makeLuaSprite')) {
-    sprites[name] = { name, assetPath: path, position: [x ?? 0, y ?? 0], animated: false, animations: [], scroll: [1, 1], scale: [1, 1], flipX: false, zIndex: null };
-  }
-  for (const [name, path, x, y] of extractCalls(body, 'makeAnimatedLuaSprite')) {
-    sprites[name] = { name, assetPath: path, position: [x ?? 0, y ?? 0], animated: true, animations: [], scroll: [1, 1], scale: [1, 1], flipX: false, zIndex: null };
-  }
-
-  // Animations
-  for (const [name, animName, prefix, fps, loop] of extractCalls(body, 'addAnimationByPrefix')) {
-    if (sprites[name]) sprites[name].animations.push({ name: animName, prefix, fps: fps ?? 24, looped: loop ?? false });
-  }
-
-  // Scroll
-  for (const [name, sx, sy] of extractCalls(body, 'setScrollFactor')) {
-    if (sprites[name]) sprites[name].scroll = [sx ?? 1, sy ?? 1];
-  }
-
-  // Scale
-  for (const [name, sx, sy] of extractCalls(body, 'scaleObject')) {
-    if (sprites[name]) sprites[name].scale = [sx ?? 1, sy ?? 1];
-  }
-
-  // Spawn order from addLuaSprite — gives us zIndex layering
-  let zCounter = 10;
-  for (const [name, front] of extractCalls(body, 'addLuaSprite')) {
-    if (sprites[name]) {
-      sprites[name].zIndex = front ? zCounter + 500 : zCounter;
-      spawnOrder.push(name);
-      zCounter += 10;
-    }
-  }
-
-  // flipX via setProperty('name.flipX', val)
-  const flipRe = /setProperty\s*\(\s*['"](\w+)\.flipX['"]\s*,\s*(true|false)\s*\)/g;
-  let fm;
-  while ((fm = flipRe.exec(body)) !== null) {
-    if (sprites[fm[1]]) sprites[fm[1]].flipX = fm[2] === 'true';
-  }
-
-  // Build props array in spawn order; assign fallback zIndex for any missed sprites
-  let fallback = 5;
-  const props = spawnOrder
-    .filter(n => sprites[n])
-    .map(n => {
-      const s = sprites[n];
-      return {
-        name:      s.name,
-        assetPath: s.assetPath,
-        animType:  s.animated && s.animations.length ? 'sparrow' : 'sparrow',
-        position:  s.position,
-        scale:     s.scale,
-        scroll:    s.scroll,
-        zIndex:    s.zIndex ?? (fallback += 5),
-        flipX:     s.flipX || undefined,
-        isPixel:   false,
-        danceEvery: 0,
-        animations: s.animations
-      };
-    })
-    .map(p => { if (!p.flipX) delete p.flipX; return p; });
-
-  return props;
-}
-
-// ═══════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 //  STAGE CONVERTER
-// ═══════════════════════════════════════════════
-function convertStage() {
-  if (!stageJsonData) { toast('Load a stage JSON first!', false); return; }
+// ══════════════════════════════════════════════════════════
+function convertStage(){
+  if(!stageJsonData){toast('Load a stage JSON first!',false);return;}
+  const j=stageJsonData,warns=[];
+  const stageName=document.getElementById('stageNameInput').value.trim()||j.name||'My Stage';
 
-  const j = stageJsonData;
-  const warnings = [];
-  const stageName      = document.getElementById('stageNameInput').value.trim()      || j.name      || 'My Stage';
-  const noteStyle      = document.getElementById('stageNoteStyleInput').value.trim() || 'funkin';
-
-  let props = [];
-  if (stageLuaText) {
-    props = parseLuaStage(stageLuaText);
-    if (props.length === 0) warnings.push('⚠️ No sprites found in Lua onCreate(). Check the script uses makeLuaSprite / makeAnimatedLuaSprite.');
-    else warnings.push(`✅ ${props.length} prop(s) extracted from Lua.`);
-  } else {
-    warnings.push('ℹ️ No Lua loaded — props array will be empty. Drop a .lua file to auto-generate props.');
+  let props=[];
+  if(stageLuaText){
+    props=parseLuaStage(stageLuaText);
+    warns.push(props.length===0?'⚠️ No sprites found in Lua onCreate().':
+      `✅ ${props.length} prop(s) extracted from Lua.`);
+  }else{
+    warns.push('ℹ️ No Lua loaded — props array is empty. Drop a .lua file to auto-generate props.');
   }
 
-  const result = {
-    version:    '1.0.0',
-    name:       stageName,
-    directory:  j.directory ?? '',
-    cameraZoom: j.defaultZoom ?? 1.0,
-    props:      props,
-    characters: {
-      bf: {
-        zIndex:        300,
-        position:      j.boyfriend        ?? [770, 100],
-        cameraOffsets: j.camera_boyfriend ?? [0, 0]
-      },
-      dad: {
-        zIndex:        200,
-        position:      j.opponent         ?? [100, 100],
-        cameraOffsets: j.camera_opponent  ?? [0, 0]
-      },
-      gf: {
-        zIndex:        100,
-        position:      j.girlfriend        ?? [400, 130],
-        cameraOffsets: j.camera_girlfriend ?? [0, 0]
-      }
-    }
-  };
-
-  // Remove GF block if hide_girlfriend is set
-  if (j.hide_girlfriend) {
-    delete result.characters.gf;
-    warnings.push('⚠️ hide_girlfriend = true — gf character block removed.');
-  }
-
-  document.getElementById('stageOut').value = JSON.stringify(result, null, 2);
-  document.getElementById('dlStage').disabled = false;
-  showWarn('stageWarn', warnings.join('<br>'));
-  toast('Stage converted! (' + props.length + ' props)');
-}
-</script>
-// ═══════════════════════════════════════════════
-//  CHART CONVERTER  (Psych Engine → FunkinCrew)
-// ═══════════════════════════════════════════════
-function convertEvents(psychEvents) {
-  if (!psychEvents) return [];
-  const mapped = [];
-  for (const ev of psychEvents) {
-    const [time, name, v1, v2] = ev;
-    switch (name) {
-      case 'Change Camera Focus':
-        mapped.push({ t: time, e: 'FocusCamera', v: { char: v1 === 'dad' ? 1 : 0 } });
-        break;
-      case 'Add Camera Zoom':
-        mapped.push({ t: time, e: 'ZoomCamera', v: { zoom: parseFloat(v1) || 1.2, duration: 0.5 } });
-        break;
-      case 'Play Animation':
-        mapped.push({ t: time, e: 'PlayAnimation', v: { anim: v1, target: v2 || 'boyfriend', force: true } });
-        break;
-      default:
-        mapped.push({ t: time, e: name, v: { value1: v1, value2: v2 } });
-    }
-  }
-  return mapped;
-}
-
-function convertChart() {
-  if (!chartData) { toast('Load a chart first!', false); return; }
-
-  const song = chartData.song ?? chartData;
-  const diff = selectedDiff;
-  const artist  = document.getElementById('artistInput').value.trim()  || 'Unknown';
-  const charter = document.getElementById('charterInput').value.trim() || 'Converted Tool';
-
-  const warnings = [];
-  const notes = [];
-
-  // BPM / step crochet for sustain correction
-  const baseBpm       = song.bpm ?? 120;
-  const stepCrochet   = (60 / baseBpm * 1000) / 4;   // one step in ms
-
-  // BPM changes (Psych stores them in song.bpmChanges or song.bpm_changes)
-  const rawBpmChanges = song.bpmChanges ?? song.bpm_changes ?? [];
-  const timeChanges = [{ t: 0, b: 0, bpm: baseBpm, bt: [4, 4, 4, 4] }];
-  if (rawBpmChanges.length > 0) {
-    for (const bc of rawBpmChanges) {
-      const [time, bpm] = bc;
-      timeChanges.push({ t: time, b: 0, bpm: bpm, bt: [4, 4, 4, 4] });
-    }
-    warnings.push(`⚡ ${rawBpmChanges.length} BPM change(s) detected and mapped.`);
-  }
-
-  // Note sections → unified note list with direction normalization
-  let sectionIndex = 0;
-  for (const section of (song.notes ?? [])) {
-    if (!section.sectionNotes) { sectionIndex++; continue; }
-    const mustHit = section.mustHitSection ?? true;
-
-    for (const n of section.sectionNotes) {
-      let [time, dir, sustain] = n;
-
-      // Psych stores opponent notes as 4–7; normalise all to 0–3
-      // In FunkinCrew format, direction encodes side in `d` field
-      // 0-3 = player side; 4-7 = opponent side (same in FunkinCrew)
-      // No remapping needed IF we keep the semantic intact.
-      // Psych: mustHit=true → 0-3 are BF, 4-7 are DAD
-      //        mustHit=false → 0-3 are DAD, 4-7 are BF
-      // FunkinCrew expects: 4-7 always opponent, 0-3 always player
-      if (!mustHit) {
-        // flip: 0-3 → 4-7, 4-7 → 0-3
-        dir = dir < 4 ? dir + 4 : dir - 4;
-      }
-
-      // Sustain: Psych uses raw ms, FunkinCrew uses "steps"
-      // Convert ms → steps using base step crochet
-      let sustainSteps = undefined;
-      if (sustain > 0) {
-        sustainSteps = Math.round(sustain / stepCrochet * 10) / 10;
-      }
-
-      const note = { t: time, d: dir };
-      if (sustainSteps !== undefined) note.l = sustainSteps;
-      notes.push(note);
-    }
-    sectionIndex++;
-  }
-
-  notes.sort((a, b) => a.t - b.t);
-
-  const events = convertEvents(song.events ?? chartData.events);
-
-  // Build scrollSpeeds per difficulty (Psych stores one global speed)
-  const speed = song.speed ?? 1;
-
-  const chart = {
-    version: '2.0.0',
-    scrollSpeed: { [diff]: speed },
-    events: events,
-    notes: { [diff]: notes }
-  };
-
-  // Resolve optional user overrides
-  const gfOverride    = document.getElementById('gfInput').value.trim();
-  const albumOverride = document.getElementById('albumInput').value.trim();
-  const stageOverride = document.getElementById('stageInput').value.trim();
-
-  const player   = song.player1 ?? 'bf';
-  const opponent = song.player2 ?? 'dad';
-  const gf       = gfOverride || song.gfVersion || song.player3 || 'gf';
-  const stage    = stageOverride || song.stage || 'mainStage';
-
-  const metadata = {
-    version:     '2.2.4',
-    songName:    song.song ?? 'Unknown',
-    artist:      artist,
-    charter:     charter,
-    offsets:     {},
-    playData: {
-      difficulties: [diff],
-      characters: {
-        player:         player,
-        girlfriend:     gf,
-        opponent:       opponent,
-        opponentVocals: [opponent],
-        playerVocals:   [player]
-      },
-      stage:       stage,
-      noteStyle:   'funkin',
-      ratings:     { [diff]: 0 },
-      ...(albumOverride ? { album: albumOverride } : {})
+  const result={
+    version:'1.0.0',name:stageName,
+    directory: j.directory??'',
+    cameraZoom:j.defaultZoom??1.0,
+    props,
+    characters:{
+      bf: {zIndex:300,position:j.boyfriend        ??[770,100],cameraOffsets:j.camera_boyfriend ??[0,0]},
+      dad:{zIndex:200,position:j.opponent         ??[100,100],cameraOffsets:j.camera_opponent  ??[0,0]},
+      gf: {zIndex:100,position:j.girlfriend       ??[400,130],cameraOffsets:j.camera_girlfriend??[0,0]},
     },
-    generatedBy: 'FNF Converter · Brenninho-Stuff',
-    timeChanges: timeChanges
   };
+  if(j.hide_girlfriend){delete result.characters.gf;warns.push('⚠️ hide_girlfriend=true → gf block removed.');}
 
-  document.getElementById('chartOut').value = JSON.stringify(chart, null, 2);
-  document.getElementById('metaOut').value  = JSON.stringify(metadata, null, 2);
-  document.getElementById('dlChart').disabled = false;
-  document.getElementById('dlMeta').disabled  = false;
-
-  if (warnings.length > 0) {
-    showWarn('chartWarn', warnings.join('<br>'));
-  } else {
-    showWarn('chartWarn', '');
-  }
-
-  toast('Chart converted! (' + notes.length + ' notes)');
+  document.getElementById('stageOut').value=JSON.stringify(result,null,2);
+  document.getElementById('dlStage').disabled=false;
+  showBox('stageWarn',warns.join('<br>'),'w');
+  toast(`Stage converted! ${props.length} props`);
 }
 
-// ═══════════════════════════════════════════════
-//  CHARACTER CONVERTER  (Psych → FunkinCrew)
-// ═══════════════════════════════════════════════
-function convertCharacter() {
-  if (!charData) { toast('Load a character first!', false); return; }
-
-  const anims = [];
-  for (const a of (charData.animations ?? [])) {
-    const anim = {
-      name:   a.anim,
-      prefix: a.name
-    };
-    if (a.fps)     anim.fps     = a.fps;
-    if (a.loop)    anim.looped  = true;
-    if (a.offsets) anim.offsets = a.offsets;
-    if (Array.isArray(a.indices) && a.indices.length > 0) anim.indices = a.indices;
-    anims.push(anim);
-  }
-
-  const result = {
-    version:        '1.0.0',
-    name:           charData.healthicon ?? charData.image ?? 'character',
-    renderType:     selectedRender,
-    assetPath:      (charData.image ?? 'shared:characters/unknown'),
-    flipX:          charData.flip_x ?? false,
-    offsets:        charData.position       ?? [0, 0],
-    cameraOffsets:  charData.camera_position ?? [0, 0],
-    healthIcon:     charData.healthicon ?? 'face',
-    startingAnim:   'idle',
-    scale:          charData.scale ?? 1,
-    isPixel:        charData.no_antialiasing ?? false,
-    animations:     anims
-  };
-
-  document.getElementById('charOut').value = JSON.stringify(result, null, 2);
-  document.getElementById('dlChar').disabled = false;
-  toast('Character converted! (' + anims.length + ' animations)');
-}
-
-// ═══════════════════════════════════════════════
-//  SCRIPTER DROP ZONE
-// ═══════════════════════════════════════════════
-(function () {
-  const zone  = document.getElementById('scriptLuaDrop');
-  const input = document.getElementById('scriptLuaInput');
-  const lbl   = document.getElementById('scriptLuaLoaded');
-  function load(file) {
-    if (!file) return;
-    const r = new FileReader();
-    r.onload = () => {
-      scriptLuaText = r.result;
-      lbl.textContent = '✓ ' + file.name + ' loaded';
-      zone.style.borderColor = 'var(--neon-g)';
-      // Auto-suggest class name from filename
-      const base = file.name.replace(/\.[^.]+$/, '');
-      const camel = base.replace(/[-_](\w)/g, (_, c) => c.toUpperCase());
-      const cap   = camel.charAt(0).toUpperCase() + camel.slice(1);
-      const el = document.getElementById('scriptClassName');
-      if (!el.value) el.value = cap;
-      document.getElementById('scriptOutLabel').textContent = cap + '.hx';
-    };
-    r.readAsText(file);
-  }
-  input.addEventListener('change', e => load(e.target.files[0]));
-  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
-  zone.addEventListener('dragleave', ()  => zone.classList.remove('drag-over'));
-  zone.addEventListener('drop',      e  => { e.preventDefault(); zone.classList.remove('drag-over'); load(e.dataTransfer.files[0]); });
-})();
-
-function downloadScript() {
-  const txt  = document.getElementById('scriptOut').value;
-  const name = (document.getElementById('scriptClassName').value.trim() || 'Script') + '.hx';
-  if (!txt) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
-  a.download = name;
-  a.click();
-}
-
-// ═══════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 //  LUA → HXC TRANSPILER
-// ═══════════════════════════════════════════════
-
-// ── Ease name map ──
-const EASE_MAP = {
+// ══════════════════════════════════════════════════════════
+const EASE_MAP={
   linear:'FlxEase.linear',
-  sineIn:'FlxEase.sineIn', sineOut:'FlxEase.sineOut', sineInOut:'FlxEase.sineInOut',
-  quadIn:'FlxEase.quadIn', quadOut:'FlxEase.quadOut', quadInOut:'FlxEase.quadInOut',
-  cubeIn:'FlxEase.cubeIn', cubeOut:'FlxEase.cubeOut', cubeInOut:'FlxEase.cubeInOut',
-  quartIn:'FlxEase.quartIn', quartOut:'FlxEase.quartOut', quartInOut:'FlxEase.quartInOut',
-  quintIn:'FlxEase.quintIn', quintOut:'FlxEase.quintOut', quintInOut:'FlxEase.quintInOut',
-  expoIn:'FlxEase.expoIn', expoOut:'FlxEase.expoOut', expoInOut:'FlxEase.expoInOut',
-  circIn:'FlxEase.circIn', circOut:'FlxEase.circOut', circInOut:'FlxEase.circInOut',
-  bounceIn:'FlxEase.bounceIn', bounceOut:'FlxEase.bounceOut', bounceInOut:'FlxEase.bounceInOut',
-  elasticIn:'FlxEase.elasticIn', elasticOut:'FlxEase.elasticOut', elasticInOut:'FlxEase.elasticInOut',
-  backIn:'FlxEase.backIn', backOut:'FlxEase.backOut', backInOut:'FlxEase.backInOut',
+  sineIn:'FlxEase.sineIn',sineOut:'FlxEase.sineOut',sineInOut:'FlxEase.sineInOut',
+  quadIn:'FlxEase.quadIn',quadOut:'FlxEase.quadOut',quadInOut:'FlxEase.quadInOut',
+  cubeIn:'FlxEase.cubeIn',cubeOut:'FlxEase.cubeOut',cubeInOut:'FlxEase.cubeInOut',
+  quartIn:'FlxEase.quartIn',quartOut:'FlxEase.quartOut',quartInOut:'FlxEase.quartInOut',
+  quintIn:'FlxEase.quintIn',quintOut:'FlxEase.quintOut',quintInOut:'FlxEase.quintInOut',
+  expoIn:'FlxEase.expoIn',expoOut:'FlxEase.expoOut',expoInOut:'FlxEase.expoInOut',
+  circIn:'FlxEase.circIn',circOut:'FlxEase.circOut',circInOut:'FlxEase.circInOut',
+  bounceIn:'FlxEase.bounceIn',bounceOut:'FlxEase.bounceOut',bounceInOut:'FlxEase.bounceInOut',
+  elasticIn:'FlxEase.elasticIn',elasticOut:'FlxEase.elasticOut',elasticInOut:'FlxEase.elasticInOut',
+  backIn:'FlxEase.backIn',backOut:'FlxEase.backOut',backInOut:'FlxEase.backInOut',
 };
-function luaEase(e) { return EASE_MAP[e.trim()] || `FlxEase.${e.trim()}`; }
+const luaEase=e=>EASE_MAP[e.trim()]||`FlxEase.${e.trim()}`;
 
-// ── Function signature / param mapping ──
-const FUNC_MAP = {
-  onCreate:          { sig: 'override function onCreate(event:ScriptEvent):Void', needSuper: true,  renames: {} },
-  onCreatePost:      { sig: 'override function onCreatePost(event:ScriptEvent):Void', needSuper: true, renames: {} },
-  onDestroy:         { sig: 'override function onDestroy(event:ScriptEvent):Void', needSuper: true, renames: {} },
-  onUpdate:          { sig: 'override function onUpdate(event:UpdateScriptEvent):Void', needSuper: true,
-                       renames: { elapsed: 'event.elapsed' } },
-  onUpdatePost:      { sig: 'override function onUpdatePost(event:UpdateScriptEvent):Void', needSuper: true,
-                       renames: { elapsed: 'event.elapsed' } },
-  onBeatHit:         { sig: 'override function onBeatHit(event:SongTimeScriptEvent):Void', needSuper: true,
-                       renames: { curBeat: 'event.beat' } },
-  onStepHit:         { sig: 'override function onStepHit(event:SongTimeScriptEvent):Void', needSuper: true,
-                       renames: { curStep: 'event.step' } },
-  onSectionHit:      { sig: 'override function onSectionHit(event:SongSectionScriptEvent):Void', needSuper: true, renames: {} },
-  onSongStart:       { sig: 'override function onSongStart(event:ScriptEvent):Void', needSuper: true, renames: {} },
-  onSongEnd:         { sig: 'override function onSongEnd(event:ScriptEvent):Void', needSuper: true, renames: {} },
-  onPause:           { sig: 'override function onPause(event:PauseScriptEvent):Void', needSuper: true, renames: {} },
-  onResume:          { sig: 'override function onResume(event:ScriptEvent):Void', needSuper: true, renames: {} },
-  onGameOver:        { sig: 'override function onGameOver(event:ScriptEvent):Void', needSuper: true, renames: {} },
-  onCountdownStart:  { sig: 'override function onCountdownStart(event:CountdownScriptEvent):Void', needSuper: true, renames: {} },
-  onCountdownStep:   { sig: 'override function onCountdownStep(event:CountdownScriptEvent):Void', needSuper: true, renames: {} },
-  onStateChangeEnd:  { sig: 'override function onStateChangeEnd(event:StateChangeScriptEvent):Void', needSuper: true, renames: {} },
-  onSubStateOpenEnd: { sig: 'override function onSubStateOpenEnd(event:SubStateScriptEvent):Void', needSuper: true, renames: {} },
-  goodNoteHit:       { sig: 'override function onNoteHit(event:HitNoteScriptEvent):Void', needSuper: true,
-                       renames: { noteData: 'event.note.data.dir', noteType: 'event.note.data.kind', isSustainNote: 'event.note.isHoldNote' } },
-  opponentNoteHit:   { sig: 'override function onOpponentNoteHit(event:HitNoteScriptEvent):Void', needSuper: true,
-                       renames: { noteData: 'event.note.data.dir', noteType: 'event.note.data.kind', isSustainNote: 'event.note.isHoldNote' } },
-  noteMiss:          { sig: 'override function onNoteMiss(event:NoteScriptEvent):Void', needSuper: true,
-                       renames: { noteData: 'event.note.data.dir', noteType: 'event.note.data.kind' } },
-  onTimerCompleted:  { sig: '// ⚠️ onTimerCompleted: use inline FlxTimer callbacks instead\n  function _onTimerCompleted(tag:String, loops:Int, loopsLeft:Int):Void',
-                       needSuper: false, renames: {} },
+const FUNC_MAP={
+  onCreate:        {sig:'override function onCreate(event:ScriptEvent):Void',                 sup:'onCreate',        rn:{}},
+  onCreatePost:    {sig:'override function onCreatePost(event:ScriptEvent):Void',              sup:'onCreatePost',    rn:{}},
+  onDestroy:       {sig:'override function onDestroy(event:ScriptEvent):Void',                 sup:'onDestroy',       rn:{}},
+  onUpdate:        {sig:'override function onUpdate(event:UpdateScriptEvent):Void',            sup:'onUpdate',        rn:{elapsed:'event.elapsed'}},
+  onUpdatePost:    {sig:'override function onUpdatePost(event:UpdateScriptEvent):Void',        sup:'onUpdatePost',    rn:{elapsed:'event.elapsed'}},
+  onBeatHit:       {sig:'override function onBeatHit(event:SongTimeScriptEvent):Void',         sup:'onBeatHit',       rn:{curBeat:'event.beat'}},
+  onStepHit:       {sig:'override function onStepHit(event:SongTimeScriptEvent):Void',         sup:'onStepHit',       rn:{curStep:'event.step'}},
+  onSectionHit:    {sig:'override function onSectionHit(event:SongSectionScriptEvent):Void',   sup:'onSectionHit',    rn:{}},
+  onSongStart:     {sig:'override function onSongStart(event:ScriptEvent):Void',               sup:'onSongStart',     rn:{}},
+  onSongEnd:       {sig:'override function onSongEnd(event:ScriptEvent):Void',                 sup:'onSongEnd',       rn:{}},
+  onPause:         {sig:'override function onPause(event:PauseScriptEvent):Void',              sup:'onPause',         rn:{}},
+  onResume:        {sig:'override function onResume(event:ScriptEvent):Void',                  sup:'onResume',        rn:{}},
+  onGameOver:      {sig:'override function onGameOver(event:ScriptEvent):Void',                sup:'onGameOver',      rn:{}},
+  onCountdownStart:{sig:'override function onCountdownStart(event:CountdownScriptEvent):Void', sup:'onCountdownStart',rn:{}},
+  onCountdownStep: {sig:'override function onCountdownStep(event:CountdownScriptEvent):Void',  sup:'onCountdownStep', rn:{}},
+  onStateChangeEnd: {sig:'override function onStateChangeEnd(event:StateChangeScriptEvent):Void', sup:'onStateChangeEnd', rn:{}},
+  onSubStateOpenEnd:{sig:'override function onSubStateOpenEnd(event:SubStateScriptEvent):Void',   sup:'onSubStateOpenEnd',rn:{}},
+  goodNoteHit:     {sig:'override function onNoteHit(event:HitNoteScriptEvent):Void',          sup:'onNoteHit',
+    rn:{noteData:'event.note.data.dir',noteType:'event.note.data.kind',isSustainNote:'event.note.isHoldNote'}},
+  opponentNoteHit: {sig:'override function onOpponentNoteHit(event:HitNoteScriptEvent):Void',  sup:'onOpponentNoteHit',
+    rn:{noteData:'event.note.data.dir',noteType:'event.note.data.kind',isSustainNote:'event.note.isHoldNote'}},
+  noteMiss:        {sig:'override function onNoteMiss(event:NoteScriptEvent):Void',            sup:'onNoteMiss',
+    rn:{noteData:'event.note.data.dir',noteType:'event.note.data.kind'}},
+  onTimerCompleted:{sig:'// ⚠️ onTimerCompleted → use inline FlxTimer callbacks\n  function _onTimerCompleted_UNUSED(tag:String, loops:Int, loopsLeft:Int):Void',sup:null,rn:{}},
 };
 
-// ── Base imports per script type ──
-const TYPE_IMPORTS = {
-  Module: [
-    'import flixel.FlxG;', 'import flixel.tweens.FlxTween;', 'import flixel.tweens.FlxEase;',
-    'import flixel.util.FlxTimer;',
+const TYPE_IMPORTS={
+  Module:[
+    'import flixel.FlxG;','import flixel.tweens.FlxTween;','import flixel.tweens.FlxEase;','import flixel.util.FlxTimer;',
+    'import funkin.Conductor;','import funkin.ClientPrefs;','import funkin.play.PlayState;',
     'import funkin.modding.module.Module;',
-    'import funkin.modding.events.ScriptEvent;',
-    'import funkin.modding.events.UpdateScriptEvent;',
-    'import funkin.modding.events.SongTimeScriptEvent;',
-    'import funkin.modding.events.HitNoteScriptEvent;',
-    'import funkin.modding.events.NoteScriptEvent;',
-    'import funkin.modding.events.PauseScriptEvent;',
-    'import funkin.play.PlayState;',
-    'import funkin.Conductor;',
-    'import funkin.ClientPrefs;',
+    'import funkin.modding.events.ScriptEvent;','import funkin.modding.events.UpdateScriptEvent;',
+    'import funkin.modding.events.SongTimeScriptEvent;','import funkin.modding.events.SongSectionScriptEvent;',
+    'import funkin.modding.events.HitNoteScriptEvent;','import funkin.modding.events.NoteScriptEvent;',
+    'import funkin.modding.events.PauseScriptEvent;','import funkin.modding.events.CountdownScriptEvent;',
+    'import funkin.modding.events.StateChangeScriptEvent;','import funkin.modding.events.SubStateScriptEvent;',
   ],
-  Stage: [
-    'import flixel.FlxG;', 'import flixel.FlxSprite;',
-    'import flixel.tweens.FlxTween;', 'import flixel.tweens.FlxEase;',
-    'import flixel.util.FlxTimer;',
-    'import funkin.play.stage.Stage;',
-    'import funkin.play.PlayState;',
-    'import funkin.modding.events.ScriptEvent;',
-    'import funkin.modding.events.UpdateScriptEvent;',
-    'import funkin.modding.events.SongTimeScriptEvent;',
-    'import funkin.modding.events.HitNoteScriptEvent;',
-    'import funkin.Conductor;',
-    'import funkin.ClientPrefs;',
+  Stage:[
+    'import flixel.FlxG;','import flixel.FlxSprite;','import flixel.tweens.FlxTween;','import flixel.tweens.FlxEase;','import flixel.util.FlxTimer;',
+    'import funkin.Conductor;','import funkin.ClientPrefs;','import funkin.play.PlayState;','import funkin.play.stage.Stage;',
     'import funkin.util.assets.Paths;',
+    'import funkin.modding.events.ScriptEvent;','import funkin.modding.events.UpdateScriptEvent;',
+    'import funkin.modding.events.SongTimeScriptEvent;','import funkin.modding.events.HitNoteScriptEvent;',
   ],
-  SongModule: [
-    'import flixel.FlxG;', 'import flixel.tweens.FlxTween;', 'import flixel.tweens.FlxEase;',
-    'import flixel.util.FlxTimer;',
+  SongModule:[
+    'import flixel.FlxG;','import flixel.tweens.FlxTween;','import flixel.tweens.FlxEase;','import flixel.util.FlxTimer;',
+    'import funkin.Conductor;','import funkin.ClientPrefs;','import funkin.play.PlayState;',
+    'import funkin.play.notes.NoteSprite;','import funkin.play.notes.StrumlineNote;',
     'import funkin.modding.module.Module;',
-    'import funkin.play.PlayState;',
-    'import funkin.play.notes.NoteSprite;',
-    'import funkin.play.notes.StrumlineNote;',
-    'import funkin.modding.events.ScriptEvent;',
-    'import funkin.modding.events.UpdateScriptEvent;',
-    'import funkin.modding.events.SongTimeScriptEvent;',
-    'import funkin.modding.events.HitNoteScriptEvent;',
+    'import funkin.modding.events.ScriptEvent;','import funkin.modding.events.UpdateScriptEvent;',
+    'import funkin.modding.events.SongTimeScriptEvent;','import funkin.modding.events.HitNoteScriptEvent;',
     'import funkin.modding.events.NoteScriptEvent;',
-    'import funkin.Conductor;',
-    'import funkin.ClientPrefs;',
+  ],
+  NoteScript:[
+    'import flixel.FlxG;','import flixel.tweens.FlxTween;','import flixel.tweens.FlxEase;','import flixel.util.FlxTimer;',
+    'import funkin.Conductor;','import funkin.play.PlayState;',
+    'import funkin.play.notes.NoteSprite;','import funkin.play.notes.StrumlineNote;',
+    'import funkin.modding.module.Module;',
+    'import funkin.modding.events.ScriptEvent;','import funkin.modding.events.UpdateScriptEvent;',
+    'import funkin.modding.events.HitNoteScriptEvent;','import funkin.modding.events.NoteScriptEvent;',
+    'import funkin.modding.events.SongTimeScriptEvent;',
   ],
 };
-
-const TYPE_EXTENDS = { Module: 'Module', Stage: 'Stage', SongModule: 'Module' };
-
-// ── Statement-level API transformations ──
-function applyApiSubs(line, extraImports) {
-
-  const addImp = (s) => extraImports.add(s);
-
-  // noteTweenY / noteTweenX / noteTweenAngle
-  line = line.replace(/noteTween(Y|X|Angle)\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
-    (_, prop, tag, id, val, dur, ease) => {
-      addImp('import flixel.tweens.FlxTween;'); addImp('import flixel.tweens.FlxEase;');
-      const p = prop.toLowerCase();
-      return `FlxTween.tween(PlayState.instance.currentStrumLine.members[${id.trim()}], {${p}: ${val.trim()}}, ${dur.trim()}, {ease: ${luaEase(ease)}, type: FlxTween.ONESHOT}) /* tag: ${tag} */`;
-    });
-
-  // doTweenY / doTweenX / doTweenAngle / doTweenAlpha
-  line = line.replace(/doTween([A-Za-z]+)\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
-    (_, prop, tag, obj, val, dur, ease) => {
-      addImp('import flixel.tweens.FlxTween;'); addImp('import flixel.tweens.FlxEase;');
-      return `FlxTween.tween(${obj}, {${prop.toLowerCase()}: ${val.trim()}}, ${dur.trim()}, {ease: ${luaEase(ease)}}) /* tag: ${tag} */`;
-    });
-
-  // runTimer(tag, time, loops?)
-  line = line.replace(/runTimer\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,)]+)(?:\s*,\s*([^)]+))?\s*\)/g,
-    (_, tag, time, loops) => {
-      addImp('import flixel.util.FlxTimer;');
-      return `new FlxTimer().start(${time.trim()}, function(_t:FlxTimer):Void { /* TODO: "${tag}" callback */ }, ${loops ? loops.trim() : '1'})`;
-    });
-
-  // cancelTimer / stopTimer
-  line = line.replace(/(?:cancelTimer|stopTimer)\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-    (_, tag) => `/* TODO: cancel timer "${tag}" – store FlxTimer ref and call .cancel() */`);
-
-  // getPropertyFromGroup
-  line = line.replace(/getPropertyFromGroup\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
-    (_, grp, idx, prop) => {
-      const chain = prop.split('.').join('?.');
-      return `${grp}.members[${idx.trim()}].${chain}`;
-    });
-
-  // setPropertyFromGroup
-  line = line.replace(/setPropertyFromGroup\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*,\s*/g,
-    (_, grp, idx, prop) => `${grp}.members[${idx.trim()}].${prop} = `);
-
-  // getProperty('obj.prop')
-  line = line.replace(/getProperty\s*\(\s*['"]([^.'"]+)\.([^'"]+)['"]\s*\)/g,
-    (_, obj, prop) => `${obj}.${prop}`);
-  // getProperty('prop') — single field
-  line = line.replace(/getProperty\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-    (_, prop) => `/* getProperty */ ${prop}`);
-
-  // setProperty('obj.prop', val)
-  line = line.replace(/setProperty\s*\(\s*['"]([^.'"]+)\.([^'"]+)['"]\s*,\s*/g,
-    (_, obj, prop) => `${obj}.${prop} = `);
-  // setProperty('prop', val)
-  line = line.replace(/setProperty\s*\(\s*['"]([^'"]+)['"]\s*,\s*/g,
-    (_, prop) => `/* setProperty */ ${prop} = `);
-
-  // getPropertyFromClass
-  line = line.replace(/getPropertyFromClass\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*\)/g,
-    (_, cls, prop) => {
-      // map known classes
-      const classMap = { 'flixel.FlxG': 'FlxG' };
-      const resolved = classMap[cls] || cls.split('.').pop();
-      return `${resolved}.${prop}`;
-    });
-
-  // makeLuaSprite / makeAnimatedLuaSprite
-  line = line.replace(/makeLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
-    (_, name, path, x, y) => {
-      addImp('import flixel.FlxSprite;');
-      return `var ${name}:FlxSprite = new FlxSprite(${x.trim()}, ${y.trim()}); ${name}.loadGraphic(Paths.image('${path}'))`;
-    });
-  line = line.replace(/makeAnimatedLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
-    (_, name, path, x, y) => {
-      addImp('import flixel.FlxSprite;');
-      return `var ${name}:FlxSprite = new FlxSprite(${x.trim()}, ${y.trim()}); ${name}.frames = Paths.getSparrowAtlas('${path}')`;
-    });
-
-  // addAnimationByPrefix
-  line = line.replace(/addAnimationByPrefix\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
-    (_, name, anim, prefix, fps, loop) => `${name}.animation.addByPrefix('${anim}', '${prefix}', ${fps.trim()}, ${loop.trim()})`);
-
-  // playAnim / objectPlayAnimation
-  line = line.replace(/(?:playAnim|objectPlayAnimation)\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*(?:,\s*([^)]+))?\s*\)/g,
-    (_, name, anim, force) => `${name}.animation.play('${anim}'${force !== undefined ? ', ' + force.trim() : ''})`);
-
-  // addLuaSprite(name, front)
-  line = line.replace(/addLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*(?:,\s*[^)]+)?\s*\)/g,
-    (_, name) => `add(${name})`);
-
-  // setScrollFactor
-  line = line.replace(/setScrollFactor\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
-    (_, name, sx, sy) => `${name}.scrollFactor.set(${sx.trim()}, ${sy.trim()})`);
-
-  // scaleObject
-  line = line.replace(/scaleObject\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
-    (_, name, sx, sy) => `${name}.scale.set(${sx.trim()}, ${sy.trim()})`);
-
-  // getRandomInt
-  line = line.replace(/getRandomInt\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
-    (_, mn, mx) => `FlxG.random.int(${mn.trim()}, ${mx.trim()})`);
-
-  // camZoom / camHUD tweens
-  line = line.replace(/\bcamZoomTween\b/g, '/* camZoomTween → FlxTween on camera */');
-
-  return line;
-}
-
-// ── Global variable substitutions ──
-function applyGlobalSubs(line) {
-  return line
-    .replace(/\bdownscroll\b/g,  'ClientPrefs.data.downScroll')
-    .replace(/\bmidscroll\b/g,   'ClientPrefs.data.middleScroll')
-    .replace(/\bghosting\b/g,    'ClientPrefs.data.ghostTapping')
-    .replace(/\bcurBeat\b/g,     'Conductor.instance.currentBeat')
-    .replace(/\bcurStep\b/g,     'Conductor.instance.currentStep')
-    .replace(/\bcurSection\b/g,  'Conductor.instance.currentSection')
-    .replace(/\bbpm\b/g,         'Conductor.instance.bpm')
-    .replace(/\bsongName\b/g,    'PlayState.instance.currentSong.id')
-    .replace(/\bisStoryMode\b/g, 'PlayState.isStoryMode')
-    .replace(/\bhealthGainMult\b/g, 'PlayState.instance.healthGain')
-    .replace(/\bhealthLossMult\b/g, 'PlayState.instance.healthLoss')
-    .replace(/\bplaybackRate\b/g,   'PlayState.instance.playbackRate');
-}
+const TYPE_EXTENDS={Module:'Module',Stage:'Stage',SongModule:'Module',NoteScript:'Module'};
 
 // ── Operator / syntax transforms ──
-function applyOpSubs(line) {
-  // Strip inline Lua comments FIRST (preserve // already in place from prior pass)
-  line = line.replace(/(?<!:)--(.*)$/, (_, c) => `// ${c}`);
-  line = line
-    .replace(/~=/g, '!=')
-    .replace(/\bnot\s+/g, '!')
-    .replace(/\band\b/g, '&&')
-    .replace(/\bor\b/g, '||')
-    .replace(/\bnil\b/g, 'null')
-    .replace(/\.\./g, '+')
-    .replace(/\bmath\.floor\b/g, 'Math.floor')
-    .replace(/\bmath\.ceil\b/g,  'Math.ceil')
-    .replace(/\bmath\.abs\b/g,   'Math.abs')
-    .replace(/\bmath\.sqrt\b/g,  'Math.sqrt')
-    .replace(/\bmath\.sin\b/g,   'Math.sin')
-    .replace(/\bmath\.cos\b/g,   'Math.cos')
-    .replace(/\bmath\.max\b/g,   'Math.max')
-    .replace(/\bmath\.min\b/g,   'Math.min')
-    .replace(/\bmath\.random\b/g,'FlxG.random.float(0, 1)')
-    .replace(/\bmath\.huge\b/g,  'Math.POSITIVE_INFINITY')
-    .replace(/\btostring\s*\(/g, 'Std.string(')
-    .replace(/\btonumber\s*\(/g, 'Std.parseFloat(')
-    .replace(/\btype\s*\(/g,     '/* type */ Type.typeof(')
-    .replace(/\bipairs\s*\(/g,   '/* ipairs */ ')
-    .replace(/\bpairs\s*\(/g,    '/* pairs */ ')
-    .replace(/\btable\.insert\s*\(\s*(\w+)\s*,\s*/g, (_, t) => `${t}.push(`)
-    .replace(/\btable\.remove\s*\(\s*(\w+)\s*,\s*([^)]+)\s*\)/g, (_, t, i) => `${t}.splice(${i.trim()} - 1, 1)`)
-    .replace(/\btable\.concat\s*\(\s*(\w+)\s*(?:,\s*['"]([^'"]*)['"]\s*)?\)/g,
-      (_, t, sep) => `${t}.join('${sep || ''}')`);
+function applyOps(line){
+  // Lua comments → Haxe comments (don't corrupt existing // lines)
+  if(!line.trimStart().startsWith('//'))
+    line=line.replace(/--(.*)$/,(_,c)=>'// '+c.trimStart());
+  return line
+    .replace(/~=/g,'!=').replace(/\bnot\s+/g,'!').replace(/\band\b/g,'&&').replace(/\bor\b/g,'||')
+    .replace(/\bnil\b/g,'null').replace(/\bprint\s*\(/g,'trace(')
+    .replace(/(?<!\.)\.\.(?!\.)/g,' + ')
+    .replace(/#(\w+)/g,'$1.length')
+    .replace(/(\w+):(\w+)\s*\(/g,'$1.$2(')
+    .replace(/\bmath\.floor\b/g,'Math.floor').replace(/\bmath\.ceil\b/g,'Math.ceil')
+    .replace(/\bmath\.abs\b/g,'Math.abs').replace(/\bmath\.sqrt\b/g,'Math.sqrt')
+    .replace(/\bmath\.sin\b/g,'Math.sin').replace(/\bmath\.cos\b/g,'Math.cos')
+    .replace(/\bmath\.max\b/g,'Math.max').replace(/\bmath\.min\b/g,'Math.min')
+    .replace(/\bmath\.pi\b/g,'Math.PI').replace(/\bmath\.huge\b/g,'Math.POSITIVE_INFINITY')
+    .replace(/\bmath\.random\b\(\)/g,'FlxG.random.float(0,1)')
+    .replace(/\btostring\s*\(/g,'Std.string(').replace(/\btonumber\s*\(/g,'Std.parseFloat(')
+    .replace(/\btable\.insert\s*\(\s*(\w+)\s*,\s*/g,(_,t)=>`${t}.push(`)
+    .replace(/\btable\.remove\s*\(\s*(\w+)\s*,\s*([^)]+)\)/g,(_,t,i)=>`${t}.splice(${i.trim()}-1,1)`)
+    .replace(/\btable\.concat\s*\(\s*(\w+)(?:\s*,\s*['"]([^'"]*)['"]\s*)?\)/g,(_,t,sep)=>`${t}.join('${sep||''}')`)
+    .replace(/\bipairs\s*\(([^)]+)\)/g,'$1').replace(/\bpairs\s*\(([^)]+)\)/g,'$1');
+}
+
+function applyGlobals(line){
+  return line
+    .replace(/\bdownscroll\b/g,'ClientPrefs.data.downScroll')
+    .replace(/\bmidscroll\b/g,'ClientPrefs.data.middleScroll')
+    .replace(/\bghosting\b/g,'ClientPrefs.data.ghostTapping')
+    .replace(/\bcurBeat\b/g,'Conductor.instance.currentBeat')
+    .replace(/\bcurStep\b/g,'Conductor.instance.currentStep')
+    .replace(/\bcurSection\b/g,'Conductor.instance.currentSection')
+    .replace(/\bcurBpm\b/g,'Conductor.instance.bpm')
+    .replace(/\bsongLength\b/g,'FlxG.sound.music.length')
+    .replace(/\bsongName\b/g,'PlayState.instance.currentSong.id')
+    .replace(/\bisStoryMode\b/g,'PlayState.isStoryMode')
+    .replace(/\bplaybackRate\b/g,'PlayState.instance.playbackRate')
+    .replace(/\bhealthGainMult\b/g,'PlayState.instance.healthGain')
+    .replace(/\bhealthLossMult\b/g,'PlayState.instance.healthLoss');
+}
+
+function applyAPI(line,imp){
+  const add=s=>imp.add(s);
+
+  line=line.replace(/noteTween(Y|X|Angle)\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
+    (_,prop,tag,id,val,dur,ease)=>{add('import flixel.tweens.FlxTween;');add('import flixel.tweens.FlxEase;');
+      return`FlxTween.tween(PlayState.instance.currentStrumLine.members[${id.trim()}],{${prop.toLowerCase()}:${val.trim()}},${dur.trim()},{ease:${luaEase(ease)},type:FlxTweenType.ONESHOT})/*tag:"${tag}"*/`;});
+
+  line=line.replace(/doTween(\w+)\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
+    (_,prop,tag,obj,val,dur,ease)=>{add('import flixel.tweens.FlxTween;');add('import flixel.tweens.FlxEase;');
+      return`FlxTween.tween(${obj},{${prop.toLowerCase()}:${val.trim()}},${dur.trim()},{ease:${luaEase(ease)}})/*tag:"${tag}"*/`;});
+
+  line=line.replace(/runTimer\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,)]+)(?:\s*,\s*([^)]+))?\s*\)/g,
+    (_,tag,time,loops)=>{add('import flixel.util.FlxTimer;');
+      return`new FlxTimer().start(${time.trim()},function(_t:FlxTimer):Void{/*TODO:"${tag}"callback*/},${loops?loops.trim():'1'})`;});
+
+  line=line.replace(/(?:cancelTimer|stopTimer)\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+    (_,tag)=>`/*TODO:cancel"${tag}"→storeFlxTimerref&call.cancel()*/`);
+
+  line=line.replace(/getPropertyFromGroup\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*\)/g,
+    (_,g,i,p)=>`${g}.members[${i.trim()}].${p}`);
+  line=line.replace(/setPropertyFromGroup\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*['"]([^'"]+)['"]\s*,\s*/g,
+    (_,g,i,p)=>`${g}.members[${i.trim()}].${p}=`);
+
+  line=line.replace(/getProperty\s*\(\s*['"]([^.'"]+)\.([^'"]+)['"]\s*\)/g,(_,o,p)=>`${o}.${p}`);
+  line=line.replace(/getProperty\s*\(\s*['"]([^'"]+)['"]\s*\)/g,(_,p)=>`/*getProperty('${p}')*/this.${p}`);
+  line=line.replace(/setProperty\s*\(\s*['"]([^.'"]+)\.([^'"]+)['"]\s*,\s*/g,(_,o,p)=>`${o}.${p}=`);
+  line=line.replace(/setProperty\s*\(\s*['"]([^'"]+)['"]\s*,\s*/g,(_,p)=>`/*setProperty*/this.${p}=`);
+
+  line=line.replace(/getPropertyFromClass\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*\)/g,
+    (_,cls,prop)=>`${cls.split('.').pop()}.${prop}`);
+
+  line=line.replace(/makeLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_,name,path,x,y)=>{add('import flixel.FlxSprite;');
+      return`var ${name}:FlxSprite=new FlxSprite(${x.trim()},${y.trim()});\n        ${name}.loadGraphic(Paths.image('${path}'))`;});
+  line=line.replace(/makeAnimatedLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_,name,path,x,y)=>{add('import flixel.FlxSprite;');
+      return`var ${name}:FlxSprite=new FlxSprite(${x.trim()},${y.trim()});\n        ${name}.frames=Paths.getSparrowAtlas('${path}')`;});
+
+  line=line.replace(/addAnimationByPrefix\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_,n,a,pf,fps,loop)=>`${n}.animation.addByPrefix('${a}','${pf}',${fps.trim()},${loop.trim()})`);
+  line=line.replace(/(?:playAnim|objectPlayAnimation)\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*(?:,\s*([^)]+))?\s*\)/g,
+    (_,n,a,force)=>`${n}.animation.play('${a}'${force!==undefined?','+force.trim():''})`);
+
+  line=line.replace(/addLuaSprite\s*\(\s*['"]([^'"]+)['"]\s*(?:,\s*[^)]+)?\s*\)/g,(_,n)=>`add(${n})`);
+
+  line=line.replace(/setScrollFactor\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_,n,sx,sy)=>`${n}.scrollFactor.set(${sx.trim()},${sy.trim()})`);
+  line=line.replace(/scaleObject\s*\(\s*['"]([^'"]+)['"]\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_,n,sx,sy)=>`${n}.scale.set(${sx.trim()},${sy.trim()});${n}.updateHitbox()`);
+
+  line=line.replace(/getRandomInt\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g,
+    (_,mn,mx)=>`FlxG.random.int(${mn.trim()},${mx.trim()})`);
+
+  line=line.replace(/setObjectCamera\s*\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]\s*\)/g,(_,obj,cam)=>{
+    const cM={camGame:'PlayState.instance.camGame',camHUD:'PlayState.instance.camHUD',camOther:'PlayState.instance.camOther'};
+    return`${obj}.cameras=[${cM[cam]||cam}]`;});
+
+  line=line.replace(/triggerEvent\s*\([^)]+\)/g,'/*TODO:triggerEvent→usescripteddispatch*/');
+  line=line.replace(/addHaxeLibrary\s*\([^)]+\)/g,'/*addHaxeLibrary→useimportstatements*/');
+  line=line.replace(/runHaxeCode\s*\(\s*['"]([^'"]+)['"]\s*\)/g,'/*runHaxeCode:$1*/');
+
   return line;
 }
 
-// ── Full line transformer ──
-function transformLine(line, renames, extraImports) {
-  line = applyOpSubs(line);
-  line = applyApiSubs(line, extraImports);
-  line = applyGlobalSubs(line);
-  for (const [from, to] of Object.entries(renames)) {
-    line = line.replace(new RegExp(`\\b${from}\\b`, 'g'), to);
+function txLine(line,rn,imp){
+  line=applyOps(line);line=applyAPI(line,imp);line=applyGlobals(line);
+  for(const[from,to]of Object.entries(rn)){
+    if(!from)continue;
+    line=line.replace(new RegExp(`\\b${from}\\b`,'g'),to);
   }
-  // local x = val  →  var x = val
-  line = line.replace(/^\s*local\s+(\w+)\s*=\s*(.+)$/, (_, n, v) => `var ${n} = ${v};`);
-  // local x        →  var x:Dynamic
-  line = line.replace(/^\s*local\s+(\w+)\s*$/, (_, n) => `var ${n}:Dynamic;`);
+  line=line.replace(/^\s*local\s+(\w+)\s*=\s*(.+)$/,(_,n,v)=>`var ${n}=${v};`);
+  line=line.replace(/^\s*local\s+(\w+)\s*$/,(_,n)=>`var ${n}:Dynamic;`);
   return line;
 }
 
-// ── Main transpiler ──
-function luaToHaxe(lua, className, scriptType) {
-  const extraImports  = new Set();
-  const classVarLines = [];
-  const methodLines   = [];
+function luaToHaxe(lua,className,scriptType){
+  const imp=new Set(),classVars=[],methods=[],warnings=[];
+  const lines=lua.split('\n');
+  let inFunc=false,funcRn={},funcSup=null,blkStk=[],depth=0,sawFunc=false;
+  const pad=d=>'    '.repeat(d+1);
 
-  const lines = lua.split('\n');
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i],tr=raw.trim();
+    if(!tr){(inFunc?methods:classVars).push('');continue;}
 
-  let insideFunc      = false;
-  let funcRenames     = {};
-  let funcNeedSuper   = false;
-  let funcOrigName    = '';
-  let blockStack      = [];   // 'function' | 'if' | 'for' | 'while' | 'repeat' | 'do'
-  let depth           = 0;    // blocks-inside-function depth
-  let seenFunc        = false;
-  const warnings      = [];
-
-  function pad(d) { return '    '.repeat(d + 1); } // +1 = inside class body
-
-  for (let i = 0; i < lines.length; i++) {
-    const raw     = lines[i];
-    const trimmed = raw.trim();
-
-    if (!trimmed) {
-      (insideFunc ? methodLines : classVarLines).push('');
+    if(tr.startsWith('--')){
+      const c='// '+tr.slice(2).trimStart();
+      if(inFunc)methods.push(pad(depth)+c);else classVars.push('  '+c);
       continue;
     }
 
-    // Full-line comment
-    if (trimmed.startsWith('--')) {
-      const c = '// ' + trimmed.slice(2).trim();
-      if (insideFunc) methodLines.push(pad(depth) + c);
-      else            classVarLines.push('  ' + c);
-      continue;
-    }
-
-    // ── Function definition ──
-    const funcMatch = trimmed.match(/^function\s+(\w+)\s*\(([^)]*)\)/);
-    if (funcMatch && !insideFunc) {
-      seenFunc = true;
-      const [, name, rawParams] = funcMatch;
-      insideFunc    = true;
-      depth         = 0;
-      blockStack    = ['function'];
-      funcOrigName  = name;
-
-      const mapping = FUNC_MAP[name];
-      if (mapping) {
-        funcRenames   = Object.assign({}, mapping.renames);
-        funcNeedSuper = mapping.needSuper;
-        methodLines.push('');
-        methodLines.push('  ' + mapping.sig);
-        methodLines.push('  {');
-        if (funcNeedSuper) methodLines.push(`    super.${name}(event);`);
-      } else {
-        funcRenames   = {};
-        funcNeedSuper = false;
-        const hParams = rawParams.split(',').map(p => p.trim()).filter(Boolean).map(p => `${p}:Dynamic`).join(', ');
-        warnings.push(`ℹ️ Unknown function <b>${name}</b> — kept as-is.`);
-        methodLines.push('');
-        methodLines.push(`  function ${name}(${hParams}):Void`);
-        methodLines.push('  {');
+    const fm=tr.match(/^function\s+(\w+)\s*\(([^)]*)\)/);
+    if(fm&&!inFunc){
+      sawFunc=true;
+      const[,name,rawP]=fm;
+      inFunc=true;depth=0;blkStk=['function'];
+      const map=FUNC_MAP[name];
+      if(map){
+        funcRn={...map.rn};funcSup=map.sup;
+        methods.push('','  '+map.sig,'  {');
+        if(funcSup)methods.push(`    super.${funcSup}(event);`);
+      }else{
+        funcRn={};funcSup=null;
+        const hp=rawP.split(',').map(p=>p.trim()).filter(Boolean).map(p=>`${p}:Dynamic`).join(', ');
+        warnings.push(`ℹ️ Unknown function <b>${name}</b> → kept as custom function.`);
+        methods.push('',`  function ${name}(${hp}):Void`,'  {');
       }
       continue;
     }
 
-    // ── Inside a function ──
-    if (insideFunc) {
-
-      // end — closes current block
-      if (trimmed === 'end') {
-        const top = blockStack[blockStack.length - 1];
-        if (top === 'function') {
-          insideFunc = false; blockStack = [];
-          methodLines.push('  }');
-        } else {
-          depth--; blockStack.pop();
-          methodLines.push(pad(depth) + '}');
-        }
-        continue;
+    if(inFunc){
+      // Close function
+      if(tr==='end'&&blkStk.length===1&&blkStk[0]==='function'){
+        inFunc=false;blkStk=[];methods.push('  }');continue;
       }
-
-      // if ... then
-      if (/^if\s+[\s\S]+\s+then$/.test(trimmed)) {
-        const cond = transformLine(trimmed.slice(3, trimmed.lastIndexOf('then')).trim(), funcRenames, extraImports);
-        methodLines.push(pad(depth) + `if (${cond}) {`);
-        blockStack.push('if'); depth++;
-        continue;
+      // if...then
+      if(/^if\s+[\s\S]+?\s+then$/.test(tr)){
+        const cond=txLine(tr.replace(/^if\s+/,'').replace(/\s+then$/,''),funcRn,imp);
+        methods.push(pad(depth)+`if(${cond}){`);blkStk.push('if');depth++;continue;
       }
-
-      // elseif ... then
-      if (/^elseif\s+[\s\S]+\s+then$/.test(trimmed)) {
+      // elseif...then — pops depth but keeps the same 'if' frame on the stack
+      if(/^elseif\s+[\s\S]+?\s+then$/.test(tr)){
         depth--;
-        const cond = transformLine(trimmed.slice(7, trimmed.lastIndexOf('then')).trim(), funcRenames, extraImports);
-        methodLines.push(pad(depth) + `} else if (${cond}) {`);
-        depth++;
-        continue;
+        const cond=txLine(tr.replace(/^elseif\s+/,'').replace(/\s+then$/,''),funcRn,imp);
+        methods.push(pad(depth)+`}else if(${cond}){`);depth++;continue;
       }
-
       // else
-      if (trimmed === 'else') {
-        depth--;
-        methodLines.push(pad(depth) + '} else {');
-        depth++;
-        continue;
-      }
-
-      // for i = start, stop [,step] do
-      const forNum = trimmed.match(/^for\s+(\w+)\s*=\s*([^,]+)\s*,\s*([^,\s]+)(?:\s*,\s*(-?\w+))?\s+do$/);
-      if (forNum) {
-        const [, vn, startR, stopR, stepR] = forNum;
-        const start = startR.trim(), stop = stopR.trim();
-        const startN = parseInt(start), stopN = parseInt(stop);
-        const hStop = isNaN(stopN) ? `(${stop} + 1)` : `${stopN + 1}`;
-        if (stepR && stepR.trim() !== '1') {
-          // Haxe doesn't support step in for-range; emit a while
-          warnings.push(`⚠️ for-loop step <b>${stepR}</b> on line ${i+1} converted to while — check manually.`);
-          methodLines.push(pad(depth) + `var ${vn}:Int = ${start};`);
-          methodLines.push(pad(depth) + `while (${vn} <= ${stop}) {`);
-          blockStack.push('for'); depth++;
-          methodLines.push(pad(depth) + `${vn} += ${stepR.trim()};`);
-        } else {
-          methodLines.push(pad(depth) + `for (${vn} in ${start}...${hStop}) {`);
-          blockStack.push('for'); depth++;
+      if(tr==='else'){depth--;methods.push(pad(depth)+'} else {');depth++;continue;}
+      // for i=a,b[,step] do
+      const forN=tr.match(/^for\s+(\w+)\s*=\s*([^,]+)\s*,\s*([^,\s]+)(?:\s*,\s*(-?\d+))?\s+do$/);
+      if(forN){
+        const[,vn,start,stop,step]=forN;
+        const stopN=parseInt(stop.trim());
+        const hStop=isNaN(stopN)?`(${stop.trim()}+1)`:`${stopN+1}`;
+        if(step&&step.trim()!=='1'){
+          warnings.push(`⚠️ for step <b>${step}</b> on line ${i+1} → while loop.`);
+          methods.push(pad(depth)+`var ${vn}:Int=${start.trim()};`,pad(depth)+`while(${vn}<=${stop.trim()}){`);
+          blkStk.push('for');depth++;methods.push(pad(depth)+`${vn}+=${step.trim()};`);
+        }else{
+          methods.push(pad(depth)+`for(${vn} in ${start.trim()}...${hStop}){`);blkStk.push('for');depth++;
         }
         continue;
       }
-
-      // for k, v in pairs/ipairs
-      const forIn = trimmed.match(/^for\s+(.+)\s+in\s+(?:pairs|ipairs)\s*\(([^)]+)\)\s+do$/);
-      if (forIn) {
-        const vars = forIn[1].split(',').map(s=>s.trim());
-        const tbl  = forIn[2].trim();
-        const iterV = vars.length > 1 ? vars[1] : vars[0];
-        methodLines.push(pad(depth) + `for (${iterV} in ${tbl}) {`);
-        blockStack.push('for'); depth++;
-        continue;
+      // for k,v in pairs/ipairs
+      const forIn=tr.match(/^for\s+(.+)\s+in\s+(?:pairs|ipairs)\s*\(([^)]+)\)\s+do$/);
+      if(forIn){
+        const vars=forIn[1].split(',').map(s=>s.trim()),tbl=forIn[2].trim();
+        const iV=vars.length>1?vars[1]:vars[0];
+        methods.push(pad(depth)+`for(${iV} in ${tbl}){`);blkStk.push('for');depth++;continue;
       }
-
-      // while ... do
-      const whileM = trimmed.match(/^while\s+(.+)\s+do$/);
-      if (whileM) {
-        const cond = transformLine(whileM[1], funcRenames, extraImports);
-        methodLines.push(pad(depth) + `while (${cond}) {`);
-        blockStack.push('while'); depth++;
-        continue;
-      }
-
+      // while...do
+      const whM=tr.match(/^while\s+(.+)\s+do$/);
+      if(whM){methods.push(pad(depth)+`while(${txLine(whM[1],funcRn,imp)}){`);blkStk.push('while');depth++;continue;}
       // repeat
-      if (trimmed === 'repeat') {
-        methodLines.push(pad(depth) + 'do {');
-        blockStack.push('repeat'); depth++;
-        continue;
-      }
-
+      if(tr==='repeat'){methods.push(pad(depth)+'do {');blkStk.push('repeat');depth++;continue;}
       // until cond
-      if (trimmed.startsWith('until ') && blockStack[blockStack.length-1] === 'repeat') {
-        depth--; blockStack.pop();
-        const cond = transformLine(trimmed.slice(6), funcRenames, extraImports);
-        methodLines.push(pad(depth) + `} while (!(${cond}));`);
-        continue;
+      if(tr.startsWith('until ')&&blkStk[blkStk.length-1]==='repeat'){
+        depth--;blkStk.pop();
+        methods.push(pad(depth)+`}while(!(${txLine(tr.slice(6),funcRn,imp)}));`);continue;
       }
-
-      // standalone do block
-      if (trimmed === 'do') {
-        methodLines.push(pad(depth) + '{');
-        blockStack.push('do'); depth++;
-        continue;
-      }
-
+      // end (inner)
+      if(tr==='end'){depth--;blkStk.pop();methods.push(pad(depth)+'}');continue;}
+      // do block
+      if(tr==='do'){methods.push(pad(depth)+'{');blkStk.push('do');depth++;continue;}
       // return
-      if (trimmed.startsWith('return')) {
-        const val = trimmed.slice(6).trim();
-        let conv = val ? transformLine(val, funcRenames, extraImports) : '';
-        methodLines.push(pad(depth) + (conv ? `return ${conv};` : 'return;'));
-        continue;
+      if(tr.startsWith('return')){
+        const val=tr.slice(6).trim();
+        methods.push(pad(depth)+(val?`return ${txLine(val,funcRn,imp)};`:'return;'));continue;
       }
-
       // Regular statement
-      let conv = transformLine(trimmed, funcRenames, extraImports);
-      // Add semicolon if missing
-      const t2 = conv.trim();
-      if (t2 && !t2.endsWith(';') && !t2.endsWith('{') && !t2.endsWith('}')
-          && !t2.startsWith('//') && !t2.startsWith('/*') && !t2.startsWith('*')) {
-        conv = conv.trimEnd() + ';';
-      }
-      methodLines.push(pad(depth) + conv);
+      let conv=txLine(tr,funcRn,imp).trimEnd();
+      if(conv&&!conv.endsWith(';')&&!conv.endsWith('{')&&!conv.endsWith('}')
+        &&!conv.startsWith('//')&&!conv.startsWith('/*'))conv+=';';
+      methods.push(pad(depth)+conv);
       continue;
     }
 
-    // ── Top-level (outside function) ──
-    // local / top-level vars → class fields
-    const localM = trimmed.match(/^local\s+(\w+)(?:\s*=\s*(.+))?$/);
-    if (localM) {
-      const [, n, v] = localM;
-      if (v !== undefined) {
-        const conv = transformLine(v.trim(), {}, extraImports);
-        classVarLines.push(`  var ${n} = ${applyOpSubs(conv)};`);
-      } else {
-        classVarLines.push(`  var ${n}:Dynamic;`);
-      }
+    // Top-level scope
+    const locM=tr.match(/^local\s+(\w+)(?:\s*=\s*(.+))?$/);
+    if(locM){
+      const[,n,v]=locM;
+      classVars.push(v!==undefined?`  var ${n}=${applyOps(v.trim())};`:`  var ${n}:Dynamic;`);
       continue;
     }
-
-    // Top-level assignment
-    if (!seenFunc) {
-      const assignM = trimmed.match(/^(\w+)\s*=\s*(.+)$/);
-      if (assignM) {
-        const conv = transformLine(assignM[2].trim(), {}, extraImports);
-        classVarLines.push(`  var ${assignM[1]} = ${conv};`);
-        continue;
-      }
+    if(!sawFunc){
+      const aM=tr.match(/^(\w+)\s*=\s*(.+)$/);
+      if(aM){classVars.push(`  var ${aM[1]}=${applyOps(aM[2].trim())};`);continue;}
     }
-
-    // Anything else at top level
-    if (trimmed && !trimmed.startsWith('--')) {
-      classVarLines.push(`  // ${trimmed}`);
-    }
+    if(!tr.startsWith('--'))classVars.push(`  // ${tr}`);
   }
 
-  // ── Assemble class ──
-  const baseImports  = TYPE_IMPORTS[scriptType] || TYPE_IMPORTS.Module;
-  const allImports   = [...new Set([...baseImports, ...extraImports])].sort();
-  const ext          = TYPE_EXTENDS[scriptType] || 'Module';
-  const superArg     = scriptType === 'Module' || scriptType === 'SongModule'
-                       ? `"${className}"` : '';
+  const base=TYPE_IMPORTS[scriptType]||TYPE_IMPORTS.Module;
+  const imports=[...new Set([...base,...imp])].sort().join('\n');
+  const ext=TYPE_EXTENDS[scriptType]||'Module';
+  const superA=(scriptType==='Module'||scriptType==='SongModule'||scriptType==='NoteScript')?`"${className}"`:' ';
 
-  const out = [
-    allImports.join('\n'),
+  return{
+    code:[imports,'',`class ${className} extends ${ext}`,'{',
+          ...classVars,'',
+          '  public function new()','  {',`    super(${superA.trim()});`,'  }',
+          ...methods,'}',''].join('\n'),
+    warnings,
+  };
+}
+
+function convertScript(){
+  if(!scriptLuaText){toast('Load a Lua script first!',false);return;}
+  const className =document.getElementById('scriptClassName').value.trim()||'MyModule';
+  const scriptType=chipVal('scriptTypeChips')||'Module';
+  const{code,warnings}=luaToHaxe(scriptLuaText,className,scriptType);
+  document.getElementById('scriptOut').value=code;
+  document.getElementById('scriptOutLabel').textContent=className+'.hx';
+  document.getElementById('dlScript').disabled=false;
+  showBox('scriptWarn',warnings.length?warnings.join('<br>'):'','w');
+  const fn=(scriptLuaText.match(/^function\s+\w+/gm)||[]).length;
+  toast(`Transpiled! ${fn} function${fn!==1?'s':''}`);
+}
+
+// ══════════════════════════════════════════════════════════
+//  HXC GENERATOR
+// ══════════════════════════════════════════════════════════
+
+// Hook → full signature + super call
+const HOOK_DEFS={
+  onCreate:        {sig:'override function onCreate(event:ScriptEvent):Void',                 sup:'onCreate(event)',   body:'    // called when the state is first created\n    '},
+  onCreatePost:    {sig:'override function onCreatePost(event:ScriptEvent):Void',              sup:'onCreatePost(event)',body:'    // called after onCreate, sprites are set up\n    '},
+  onDestroy:       {sig:'override function onDestroy(event:ScriptEvent):Void',                 sup:'onDestroy(event)',  body:'    // cleanup here\n    '},
+  onUpdate:        {sig:'override function onUpdate(event:UpdateScriptEvent):Void',            sup:'onUpdate(event)',   body:'    var elapsed:Float = event.elapsed;\n    '},
+  onUpdatePost:    {sig:'override function onUpdatePost(event:UpdateScriptEvent):Void',        sup:'onUpdatePost(event)',body:'    var elapsed:Float = event.elapsed;\n    '},
+  onSongStart:     {sig:'override function onSongStart(event:ScriptEvent):Void',               sup:'onSongStart(event)',body:'    // song starts playing\n    '},
+  onSongEnd:       {sig:'override function onSongEnd(event:ScriptEvent):Void',                 sup:'onSongEnd(event)',  body:'    // song ended\n    '},
+  onBeatHit:       {sig:'override function onBeatHit(event:SongTimeScriptEvent):Void',         sup:'onBeatHit(event)',  body:'    var beat:Int = event.beat;\n    '},
+  onStepHit:       {sig:'override function onStepHit(event:SongTimeScriptEvent):Void',         sup:'onStepHit(event)',  body:'    var step:Int = event.step;\n    '},
+  onSectionHit:    {sig:'override function onSectionHit(event:SongSectionScriptEvent):Void',   sup:'onSectionHit(event)',body:'    '},
+  onNoteHit:       {sig:'override function onNoteHit(event:HitNoteScriptEvent):Void',          sup:'onNoteHit(event)',  body:'    var noteDir:Int = event.note.data.dir; // 0=L 1=D 2=U 3=R\n    var isHold:Bool = event.note.isHoldNote;\n    '},
+  onOpponentNoteHit:{sig:'override function onOpponentNoteHit(event:HitNoteScriptEvent):Void', sup:'onOpponentNoteHit(event)',body:'    var noteDir:Int = event.note.data.dir;\n    '},
+  onNoteMiss:      {sig:'override function onNoteMiss(event:NoteScriptEvent):Void',            sup:'onNoteMiss(event)', body:'    var noteDir:Int = event.note.data.dir;\n    '},
+  onNoteIncoming:  {sig:'override function onNoteIncoming(event:NoteScriptEvent):Void',        sup:'onNoteIncoming(event)',body:'    '},
+  onCountdownStart:{sig:'override function onCountdownStart(event:CountdownScriptEvent):Void', sup:'onCountdownStart(event)',body:'    '},
+  onCountdownStep: {sig:'override function onCountdownStep(event:CountdownScriptEvent):Void',  sup:'onCountdownStep(event)',body:'    var step:Int = event.step; // 0-3\n    '},
+  onPause:         {sig:'override function onPause(event:PauseScriptEvent):Void',              sup:'onPause(event)',    body:'    '},
+  onResume:        {sig:'override function onResume(event:ScriptEvent):Void',                  sup:'onResume(event)',   body:'    '},
+  onGameOver:      {sig:'override function onGameOver(event:ScriptEvent):Void',                sup:'onGameOver(event)', body:'    '},
+  onStateChangeEnd:  {sig:'override function onStateChangeEnd(event:StateChangeScriptEvent):Void', sup:'onStateChangeEnd(event)',body:'    '},
+  onSubStateOpenEnd: {sig:'override function onSubStateOpenEnd(event:SubStateScriptEvent):Void',   sup:'onSubStateOpenEnd(event)',body:'    '},
+  onSubStateCloseEnd:{sig:'override function onSubStateCloseEnd(event:SubStateScriptEvent):Void',  sup:'onSubStateCloseEnd(event)',body:'    '},
+};
+
+// Which imports each hook needs (beyond the base)
+const HOOK_IMPORTS={
+  onNoteHit:       ['import funkin.modding.events.HitNoteScriptEvent;'],
+  onOpponentNoteHit:['import funkin.modding.events.HitNoteScriptEvent;'],
+  onNoteMiss:      ['import funkin.modding.events.NoteScriptEvent;'],
+  onNoteIncoming:  ['import funkin.modding.events.NoteScriptEvent;'],
+  onUpdate:        ['import funkin.modding.events.UpdateScriptEvent;'],
+  onUpdatePost:    ['import funkin.modding.events.UpdateScriptEvent;'],
+  onBeatHit:       ['import funkin.modding.events.SongTimeScriptEvent;'],
+  onStepHit:       ['import funkin.modding.events.SongTimeScriptEvent;'],
+  onSectionHit:    ['import funkin.modding.events.SongSectionScriptEvent;'],
+  onPause:         ['import funkin.modding.events.PauseScriptEvent;'],
+  onCountdownStart:['import funkin.modding.events.CountdownScriptEvent;'],
+  onCountdownStep: ['import funkin.modding.events.CountdownScriptEvent;'],
+  onStateChangeEnd:  ['import funkin.modding.events.StateChangeScriptEvent;'],
+  onSubStateOpenEnd: ['import funkin.modding.events.SubStateScriptEvent;'],
+  onSubStateCloseEnd:['import funkin.modding.events.SubStateScriptEvent;'],
+};
+
+const EXTRA_DEFS={
+  timer:'  // FlxTimer helper\n  function startTimer(seconds:Float, cb:Void->Void, loops:Int = 1):FlxTimer\n  {\n    return new FlxTimer().start(seconds, function(_:FlxTimer):Void { cb(); }, loops);\n  }',
+  tween:'  // FlxTween helper\n  function tweenTo(target:Dynamic, props:Dynamic, dur:Float, ease:Float->Float):FlxTween\n  {\n    return FlxTween.tween(target, props, dur, { ease: ease });\n  }',
+  healthbar:'  var healthbar(get, never):HealthIcon; // replace with correct type\n  function get_healthbar():HealthIcon { return PlayState.instance.iconP1; }',
+  score:'  var score:Int = 0;',
+  combo:'  var combo:Int = 0;',
+};
+
+function setAllHooks(val){
+  document.querySelectorAll('#tab-gen input[name=hook],#tab-gen input[name=extra]')
+    .forEach(cb=>cb.checked=val);
+}
+
+function setPreset(name){
+  setAllHooks(false);
+  const presets={
+    basic:   ['onCreate','onSongStart','onBeatHit'],
+    gameplay:['onCreate','onCreatePost','onSongStart','onSongEnd','onBeatHit','onStepHit','onNoteHit','onOpponentNoteHit','onNoteMiss'],
+    full:    Object.keys(HOOK_DEFS),
+  };
+  const list=presets[name]||[];
+  document.querySelectorAll('#tab-gen input[name=hook]')
+    .forEach(cb=>{if(list.includes(cb.value))cb.checked=true;});
+}
+
+function generateScript(){
+  const className=document.getElementById('genClassName').value.trim()||'MyModule';
+  const scriptType=chipVal('genTypeChips')||'Module';
+
+  const selectedHooks=[...document.querySelectorAll('#tab-gen input[name=hook]:checked')].map(c=>c.value);
+  const selectedExtra=[...document.querySelectorAll('#tab-gen input[name=extra]:checked')].map(c=>c.value);
+
+  const base=TYPE_IMPORTS[scriptType]||TYPE_IMPORTS.Module;
+  const extraImp=new Set();
+  for(const h of selectedHooks){
+    for(const im of(HOOK_IMPORTS[h]||[]))extraImp.add(im);
+  }
+  if(selectedExtra.includes('timer'))extraImp.add('import flixel.util.FlxTimer;');
+  if(selectedExtra.includes('tween')){extraImp.add('import flixel.tweens.FlxTween;');extraImp.add('import flixel.tweens.FlxEase;');}
+
+  const imports=[...new Set([...base,...extraImp])].sort().join('\n');
+  const ext=TYPE_EXTENDS[scriptType]||'Module';
+  const superA=(scriptType==='Module'||scriptType==='SongModule'||scriptType==='NoteScript')?`"${className}"`:'';
+
+  // Class body
+  const fields=[];
+
+  // Extra fields
+  for(const e of selectedExtra){
+    if(EXTRA_DEFS[e])fields.push(EXTRA_DEFS[e]);
+  }
+  if(fields.length>0)fields.push('');
+
+  // Constructor
+  fields.push('  public function new()');
+  fields.push('  {');
+  fields.push(`    super(${superA});`);
+  fields.push('  }');
+
+  // Hook methods
+  for(const h of selectedHooks){
+    const def=HOOK_DEFS[h];
+    if(!def)continue;
+    fields.push('');
+    fields.push(`  ${def.sig}`);
+    fields.push('  {');
+    fields.push(`    super.${def.sup};`);
+    if(def.body.trim())fields.push(def.body.trimEnd());
+    fields.push('  }');
+  }
+
+  const code=[
+    `// Generated by FNF Converter · Brenninho-Stuff`,
+    `// Script Type: ${scriptType} · Class: ${className}`,
+    '',
+    imports,
     '',
     `class ${className} extends ${ext}`,
     '{',
-    ...classVarLines,
-    '',
-    '  public function new()',
-    '  {',
-    `    super(${superArg});`,
-    '  }',
-    ...methodLines,
+    ...fields,
     '}',
     '',
   ].join('\n');
 
-  return { code: out, warnings };
+  document.getElementById('genOut').value=code;
+  document.getElementById('genOutLabel').textContent=className+'.hx';
+  document.getElementById('dlGen').disabled=false;
+  toast(`Generated! ${selectedHooks.length} hook${selectedHooks.length!==1?'s':''}`);
 }
 
-// ── Entry point ──
-function convertScript() {
-  if (!scriptLuaText) { toast('Load a Lua script first!', false); return; }
-
-  const className  = document.getElementById('scriptClassName').value.trim() || 'MyModule';
-  const scriptType = document.querySelector('#scriptTypeChips .render-chip.active').dataset.val;
-
-  const { code, warnings } = luaToHaxe(scriptLuaText, className, scriptType);
-
-  document.getElementById('scriptOut').value       = code;
-  document.getElementById('scriptOutLabel').textContent = className + '.hx';
-  document.getElementById('dlScript').disabled     = false;
-
-  if (warnings.length) showWarn('scriptWarn', warnings.join('<br>'));
-  else                  showWarn('scriptWarn', '');
-
-  const funcCount = (scriptLuaText.match(/^function\s+\w+/gm) || []).length;
-  toast(`Transpiled! (${funcCount} function${funcCount !== 1 ? 's' : ''})`);
-}
 </script>
 </body>
 </html>
